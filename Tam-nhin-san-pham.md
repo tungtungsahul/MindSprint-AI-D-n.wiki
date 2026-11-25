@@ -16,7 +16,7 @@ MindSprintAI là nền tảng học tập thông minh giúp người học tối
 1. Tăng hiệu quả học tập bằng cách áp dụng phương pháp lặp lại ngắt quãng.
 2. Giảm thời gian tìm kiếm và tổng hợp tài liệu bằng AI.
 3. Cung cấp trải nghiệm học tập có cấu trúc và cá nhân hóa.
-4. Hỗ trợ học tập ngoại tuyến và đồng bộ đa thiết bị.
+4. Hỗ trợ tiếp tục ôn thẻ đã mở khi mất mạng và gửi bù đánh giá sau khi kết nối lại.
 
 ## Phạm vi MVP
 
@@ -25,9 +25,13 @@ MindSprintAI là nền tảng học tập thông minh giúp người học tối
 - **Chức năng cốt lõi:** Flashcard SRS, Sổ tay AI, Kanban và lịch học.
 - **Tích hợp AI:** Gemini API để tạo nội dung và trả lời câu hỏi.
 
+## Phạm vi bản MVC hiện tại
+
+Bản MVC mở rộng nhóm người dùng sang giảng viên và quản trị viên. Giảng viên tổ chức lớp, giao bài và công bố kết quả. Quản trị viên quản lý tài khoản, báo cáo vi phạm và nhật ký. Các luồng tự học, Sổ tay AI, Kanban và lịch học tiếp tục phục vụ người học. [Bản MVC đã gộp vào main](https://github.com/tungtungsahul/MindSprint-AI-D-n/pull/130)
+
 ## Tài liệu liên quan
 
-Nội dung được tổng hợp từ phần Tầm nhìn MVP trong [báo cáo dự án](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/report/BAO_CAO_MINDSPRINT.md), chuẩn hóa cách diễn đạt tiếng Việt. Các mục trên mô tả định hướng sản phẩm; phạm vi hành vi và tiêu chí nghiệm thu được cụ thể hóa trong:
+Tầm nhìn MVP lấy từ báo cáo của nhóm. Hai trang yêu cầu mô tả phạm vi và tiêu chí nghiệm thu của bản MVC. [Báo cáo MVP](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/report/BAO_CAO_MINDSPRINT.md)
 
-- [Yêu cầu chức năng — 22 FR](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-chuc-nang).
-- [Yêu cầu phi chức năng — 14 NFR](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-phi-chuc-nang).
+- [Yêu cầu chức năng](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-chuc-nang)
+- [Yêu cầu phi chức năng](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-phi-chuc-nang)

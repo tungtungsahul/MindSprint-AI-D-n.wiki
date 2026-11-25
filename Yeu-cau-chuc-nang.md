@@ -1,409 +1,341 @@
-# Yêu cầu chức năng — MindSprintAI
+# Yêu cầu chức năng của MindSprint AI
 
-Ngày lập: **19/10/2026** (Asia/Saigon). Phiên bản tài liệu: **1.0**. Mốc mã nguồn đối chiếu: checkout `1a9fecb`.
+Bản rà soát **2.0**, ngày **26/11/2026** (giờ Việt Nam), áp dụng cho ứng dụng ASP.NET Core MVC .NET 10, Razor Views, SQL Server và ASP.NET Core Identity đã gộp vào `main`. [PR #130](https://github.com/tungtungsahul/MindSprint-AI-D-n/pull/130) · [Mã nguồn `be7352f`](https://github.com/tungtungsahul/MindSprint-AI-D-n/tree/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad)
 
-## 1. Mục tiêu và phạm vi
+## 1. Mục tiêu và tác nhân
 
-MindSprintAI hỗ trợ người học quản lý tài liệu, ôn tập bằng flashcard và trắc nghiệm, hỏi đáp với AI, tổ chức công việc và theo dõi tiến độ. Tài liệu này tập hợp riêng các yêu cầu về **những việc hệ thống phải thực hiện**, dựa trên README, báo cáo dự án, hướng dẫn tính năng và mã nguồn hiện có.
+MindSprint AI hỗ trợ tự học, ôn thẻ và quiz, học theo lớp, theo dõi tiến độ và dùng Sổ tay AI. Các tiêu chí ở đây mô tả hành vi cần kiểm tra khi sử dụng bản MVC. Chất lượng và vận hành được đánh giá theo [yêu cầu phi chức năng](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-phi-chuc-nang).
 
-Phạm vi là giao diện HTML/CSS/JavaScript chính và API ASP.NET Core/PostgreSQL. Bản FastAPI/SQLite chạy độc lập không thuộc phạm vi này. Các chức năng AI cần kết nối mạng và dịch vụ AI được cấu hình; đăng nhập Google và giọng nói có điều kiện riêng nêu dưới đây.
-
-**Trạng thái:** bản tổng hợp yêu cầu để rà soát và nghiệm thu, chưa phải xác nhận tất cả tiêu chí đã đạt. Liên kết mã nguồn cho biết nơi đối chiếu, không thay thế bằng chứng kiểm thử. Tiêu chí về hiệu năng, bảo mật, chịu tải và chất lượng AI được quy định trong [yêu cầu phi chức năng](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-phi-chuc-nang).
-
-## 2. Tác nhân và quy ước
-
-| Tác nhân | Vai trò |
+| Tác nhân | Phạm vi sử dụng |
 | --- | --- |
-| Khách/người học cục bộ | Sử dụng dữ liệu học đã có trên thiết bị; đăng ký hoặc đăng nhập để dùng dữ liệu tài khoản |
-| Người học đã đăng nhập | Quản lý dữ liệu cá nhân trên server, dùng sổ tay/Gia sư AI và các chức năng học tập |
-| Google Identity | Cung cấp thông tin xác thực cho luồng đăng nhập Google |
-| Dịch vụ AI | Sinh câu trả lời, nội dung ôn tập và phản hồi Gia sư |
-| Nguồn URL công khai | Cung cấp nội dung được nhập vào sổ tay theo yêu cầu của người học |
+| Khách | Xem nội dung công khai, đăng ký, đăng nhập hoặc tham gia bài theo chính sách cho khách |
+| Học viên | Quản lý bộ học và tiến độ cá nhân, tham gia lớp, làm bài, dùng lịch học, Kanban và Sổ tay AI |
+| Giảng viên | Tạo và quản lý lớp, giao bài, theo dõi kết quả và công bố điểm theo vai trò trong lớp |
+| Quản trị viên | Quản lý tài khoản và vi phạm, tra nhật ký, thực hiện các thao tác quản trị lớp và dữ liệu mẫu |
+| Nhà cung cấp bên ngoài | Google hoặc Microsoft cho đăng nhập khi đã cấu hình, Gemini cho tác vụ AI bằng key của người dùng, nguồn công khai cho nhập URL |
 
-- Mã `FR-01`…`FR-22` là định danh ổn định để liên kết test case, lỗi và thay đổi.
-- “Dữ liệu cá nhân” là dữ liệu của tài khoản đang hoạt động; chế độ cục bộ chỉ lưu trên thiết bị đang dùng.
-- Mỗi mục nêu điều kiện, hành vi và tiêu chí nghiệm thu. Các bước ghi dữ liệu server phải được kiểm tra lại sau tải trang hoặc đăng nhập lại.
-- Luồng lỗi phải báo được nguyên nhân hoặc hướng xử lý; không báo lưu thành công khi server chưa xác nhận. Thao tác được hỗ trợ ngoại tuyến phải được phân biệt với thao tác đã đồng bộ.
+Các ca ghi dữ liệu cần đọc lại sau tải trang và thử với tài khoản khác khi có ràng buộc quyền. Tác vụ AI cần mạng, key hợp lệ và điều kiện của nhà cung cấp. Khi một đánh giá ôn thẻ đang chờ gửi, giao diện phải thể hiện trạng thái chờ.
 
-## 3. Danh mục yêu cầu
+## 2. Danh mục yêu cầu
 
-| ID | Chức năng | Nhóm |
+| Mã | Yêu cầu | Nhóm |
 | --- | --- | --- |
-| [FR-01](#fr-01) | Đăng ký tài khoản | Tài khoản |
-| [FR-02](#fr-02) | Đăng nhập, duy trì phiên và đăng xuất | Tài khoản |
-| [FR-03](#fr-03) | Đăng nhập và liên kết Google | Tài khoản |
-| [FR-04](#fr-04) | Xem và lọc thư viện thẻ | Flashcard |
-| [FR-05](#fr-05) | Tạo, sửa và xóa thẻ cá nhân | Flashcard |
-| [FR-06](#fr-06) | Ôn tập theo lịch SRS | Học tập |
-| [FR-07](#fr-07) | Luyện tập trắc nghiệm và nhập đáp án | Học tập |
-| [FR-08](#fr-08) | Tạo nội dung học bằng AI từ văn bản/tệp | Học tập |
+| [FR-01](#fr-01) | Đăng ký và xác nhận email | Tài khoản |
+| [FR-02](#fr-02) | Đăng nhập, phiên thiết bị và đăng xuất | Tài khoản |
+| [FR-03](#fr-03) | Đăng nhập và liên kết tài khoản ngoài | Tài khoản |
+| [FR-04](#fr-04) | Tìm kiếm và lọc thư viện | Bộ học |
+| [FR-05](#fr-05) | Tạo và quản lý bộ học, thẻ cá nhân | Bộ học |
+| [FR-06](#fr-06) | Ôn thẻ theo lịch Leitner | Học tập |
+| [FR-07](#fr-07) | Luyện tập trắc nghiệm, tự luận và ghép thẻ | Học tập |
+| [FR-08](#fr-08) | Tạo thẻ và câu hỏi từ nội dung | Học tập |
 | [FR-09](#fr-09) | Quản lý sổ tay | Sổ tay AI |
 | [FR-10](#fr-10) | Quản lý nguồn tài liệu | Sổ tay AI |
 | [FR-11](#fr-11) | Hỏi đáp theo nguồn và gợi ý câu hỏi | Sổ tay AI |
 | [FR-12](#fr-12) | Tạo tài liệu ôn tập trong Studio | Sổ tay AI |
 | [FR-13](#fr-13) | Lưu và quản lý ghi chú | Sổ tay AI |
-| [FR-14](#fr-14) | Gia sư giải bài, kiểm tra và gợi ý | Gia sư AI |
+| [FR-14](#fr-14) | Gia sư giải bài, kiểm tra bài làm và tự luyện | Gia sư AI |
 | [FR-15](#fr-15) | Trợ giảng lập trình | Gia sư AI |
-| [FR-16](#fr-16) | Nhập câu hỏi và đọc trả lời bằng giọng nói | Tương tác |
+| [FR-16](#fr-16) | Nhập và đọc bằng giọng nói | Tương tác |
 | [FR-17](#fr-17) | Quản lý công việc Kanban | Kế hoạch học |
-| [FR-18](#fr-18) | Quản lý lịch học định kỳ | Kế hoạch học |
-| [FR-19](#fr-19) | Thống kê hoạt động và chuỗi ngày học | Theo dõi tiến độ |
-| [FR-20](#fr-20) | Phân tích điểm yếu và chuyển sang luyện tập | Theo dõi tiến độ |
-| [FR-21](#fr-21) | Học cục bộ và sử dụng ngoại tuyến | Dữ liệu |
-| [FR-22](#fr-22) | Đồng bộ và xử lý xung đột thẻ | Dữ liệu |
+| [FR-18](#fr-18) | Quản lý lịch học định kỳ và nhắc giờ | Kế hoạch học |
+| [FR-19](#fr-19) | Theo dõi hoạt động và chuỗi ngày học | Tiến độ |
+| [FR-20](#fr-20) | Phân tích điểm yếu và tạo bộ ôn | Tiến độ |
+| [FR-21](#fr-21) | Ôn thẻ khi mất mạng và cài ứng dụng | Ngoại tuyến |
+| [FR-22](#fr-22) | Gửi bù đánh giá thẻ sau khi có mạng | Ngoại tuyến |
+| [FR-24](#fr-24) | Tạo lớp và quản lý thành viên | Lớp học |
+| [FR-25](#fr-25) | Tạo và cấu hình bài giao | Lớp học |
+| [FR-26](#fr-26) | Tham gia, làm và nộp bài | Lớp học |
+| [FR-27](#fr-27) | Chấm điểm, báo cáo, làm lại và xếp hạng | Lớp học |
+| [FR-28](#fr-28) | Hồ sơ và bảo mật tài khoản | Tài khoản |
+| [FR-29](#fr-29) | Thông báo và lời mời | Thông báo |
+| [FR-30](#fr-30) | Quản trị hệ thống và dữ liệu mẫu | Quản trị |
+| [FR-31](#fr-31) | Soạn quiz, văn bản nguồn và nhập nội dung | Bộ học |
 
-## 4. Đặc tả chức năng
+## 3. Đặc tả chức năng
 
 <a id="fr-01"></a>
 
-### FR-01: Đăng ký tài khoản
+### FR-01 Đăng ký và xác nhận email
 
-**Tác nhân/điều kiện:** khách có kết nối tới API.
+Khách có thể đăng ký bằng tên hiển thị, email và mật khẩu. Đăng nhập bằng mật khẩu yêu cầu email đã xác nhận. [AccountController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/AccountController.cs) · [Biểu mẫu đăng ký](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Views/Account/Register.cshtml)
 
-**Yêu cầu:** cho phép tạo tài khoản bằng tên hiển thị, email và mật khẩu, sau đó sử dụng phiên đăng nhập được cấp.
-
-**Tiêu chí nghiệm thu:**
-1. Thông tin hợp lệ và email chưa tồn tại tạo được tài khoản; giao diện hiển thị người dùng vừa đăng ký.
-2. Thiếu trường bắt buộc, email sai định dạng hoặc mật khẩu không hợp lệ hiển thị lỗi; không báo đăng ký thành công.
-3. Đăng ký bằng email đã tồn tại bị từ chối và hướng người dùng tới đăng nhập.
-
-**Đối chiếu:** [AuthController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/AuthController.cs), [validation phía client](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/SPEC-issue11.md). Giới hạn mật khẩu phía client và API cần kiểm tra riêng như đặc tả validation đã ghi nhận.
+- Thông tin hợp lệ tạo tài khoản và gửi thư xác nhận. Mở liên kết hợp lệ rồi đăng nhập bằng tài khoản vừa tạo.
+- Thiếu trường, email sai hoặc đã dùng, mật khẩu sai quy tắc hoặc liên kết xác nhận hết hạn được xử lý bằng thông báo phù hợp. Phiên được cấp sau khi thông tin đăng nhập và trạng thái tài khoản hợp lệ.
 
 <a id="fr-02"></a>
 
-### FR-02: Đăng nhập, duy trì phiên và đăng xuất
+### FR-02 Đăng nhập, phiên thiết bị và đăng xuất
 
-**Tác nhân/điều kiện:** người học có tài khoản; API truy cập được.
+Hệ thống cấp cookie ASP.NET Core Identity và quản lý phiên theo thiết bị. Tài khoản có thể chọn chế độ Học viên hoặc Giảng viên. [LoginService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/LoginService.cs) · [DeviceSessionService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/DeviceSessionService.cs) · [AccountController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/AccountController.cs)
 
-**Yêu cầu:** đăng nhập bằng email/mật khẩu, tải dữ liệu đúng tài khoản, làm mới phiên khi còn hợp lệ và cho phép đăng xuất.
-
-**Tiêu chí nghiệm thu:**
-1. Đăng nhập đúng mở được chức năng dành cho tài khoản; sai thông tin hiển thị lỗi và không tạo phiên.
-2. Khi access token hết hạn nhưng phiên làm mới còn hợp lệ, thao tác được tiếp tục sau làm mới; khi phiên không còn hợp lệ, giao diện yêu cầu đăng nhập lại.
-3. Đăng xuất xóa trạng thái đăng nhập phía trình duyệt và yêu cầu thu hồi phiên phía server; chuyển tài khoản không hiển thị dữ liệu cá nhân của phiên trước.
-
-**Đối chiếu:** [AuthController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/AuthController.cs), [auth.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/auth.js), [api.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/api.js). Hiệu lực thu hồi và cô lập tài khoản thuộc NFR-03.
+- Đăng nhập đúng mở chức năng của tài khoản. Đăng nhập sai, tài khoản bị khóa hoặc phiên bị thu hồi yêu cầu xử lý theo thông báo của hệ thống.
+- Sau đăng xuất, mở trang cần đăng nhập yêu cầu xác thực lại. Việc chuyển chế độ hiển thị đúng trang chủ và quyền của người dùng trong từng lớp.
 
 <a id="fr-03"></a>
 
-### FR-03: Đăng nhập và liên kết Google
+### FR-03 Đăng nhập và liên kết tài khoản ngoài
 
-**Tác nhân/điều kiện:** khách, Google Identity; server đã cấu hình Google và origin hợp lệ.
+Người học có thể dùng Google hoặc Microsoft khi máy chủ đã cấu hình nhà cung cấp tương ứng. Tài khoản đã xác nhận liên kết nhà cung cấp trong trang Tài khoản. [ExternalLoginService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/ExternalLoginService.cs) · [Hướng dẫn cấu hình Google](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/HUONG_DAN_DANG_NHAP_GOOGLE.md)
 
-**Yêu cầu:** người học đăng nhập bằng Google; khi email trùng tài khoản email/mật khẩu hiện có, phải chứng minh quyền sở hữu tài khoản trước khi liên kết.
-
-**Tiêu chí nghiệm thu:**
-1. Google xác thực hợp lệ tạo hoặc mở đúng tài khoản MindSprintAI.
-2. Liên kết với tài khoản đã có yêu cầu mật khẩu MindSprintAI hiện tại và giữ nguyên dữ liệu của tài khoản đó.
-3. Hủy đăng nhập, xác thực thất bại hoặc chưa cấu hình Google không tạo phiên giả; đăng nhập email vẫn sử dụng được.
-
-**Đối chiếu:** [hướng dẫn Google Sign-In](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/GOOGLE_SIGN_IN.md).
+- Tài khoản ngoài hợp lệ mở đúng tài khoản đã liên kết hoặc tạo tài khoản mới theo quy tắc của nhà cung cấp.
+- Email trùng tài khoản MindSprint đã xác nhận yêu cầu đăng nhập vào tài khoản đó rồi liên kết. Hủy đăng nhập hoặc xác thực ngoài thất bại hiển thị lỗi và cho phép thử lại.
 
 <a id="fr-04"></a>
 
-### FR-04: Xem và lọc thư viện thẻ
+### FR-04 Tìm kiếm và lọc thư viện
 
-**Tác nhân/điều kiện:** người học có dữ liệu thẻ cục bộ hoặc đã đăng nhập để tải thư viện server.
+Thư viện hiển thị các bộ học người dùng được phép xem. Từ vựng hệ thống được tra theo danh mục và chủ đề. [StudySetsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/StudySetsController.cs) · [VocabController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/VocabController.cs)
 
-**Yêu cầu:** hiển thị thẻ hệ thống và thẻ cá nhân được phép truy cập, lọc theo danh mục/chủ đề và chuyển từ bộ thẻ sang học hoặc luyện tập.
-
-**Tiêu chí nghiệm thu:**
-1. Danh sách hiển thị nội dung thẻ và trạng thái học tương ứng với người dùng.
-2. Chọn danh mục/chủ đề chỉ hiển thị các thẻ phù hợp; bộ lọc không có kết quả có trạng thái trống.
-3. Chọn học/luyện tập từ bộ thẻ sử dụng đúng tập thẻ đã chọn.
-
-**Đối chiếu:** [FlashcardsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/FlashcardsController.cs), [script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/script.js).
+- Tìm theo tên hoặc lọc theo danh mục trả đúng bộ học hay chủ đề. Khi danh sách rỗng, giao diện hiển thị trạng thái phù hợp.
+- Trang bộ học hiển thị riêng quiz, thẻ ghi nhớ và văn bản nguồn cùng thao tác tương ứng với quyền hiện tại.
 
 <a id="fr-05"></a>
 
-### FR-05: Tạo, sửa và xóa thẻ cá nhân
+### FR-05 Tạo và quản lý bộ học, thẻ cá nhân
 
-**Tác nhân/điều kiện:** người học; lưu server cần đăng nhập.
+Chủ sở hữu có thể tạo bộ học theo tên và danh mục, thêm thẻ lẻ hoặc dán nhiều thẻ, sửa mặt trước, mặt sau, ví dụ và xóa thẻ. [StudySetsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/StudySetsController.cs) · [FlashcardService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/FlashcardService.cs) · [VocabLibraryService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/VocabLibraryService.cs)
 
-**Yêu cầu:** quản lý thẻ với câu hỏi, đáp án, danh mục, chủ đề và ví dụ tùy chọn.
-
-**Tiêu chí nghiệm thu:**
-1. Tạo thẻ hợp lệ đưa thẻ vào thư viện; sửa thẻ cập nhật đúng nội dung; xóa thẻ loại thẻ khỏi thư viện.
-2. Biểu mẫu báo lỗi khi thiếu câu hỏi hoặc đáp án, giữ nội dung để người học sửa.
-3. Người dùng chỉ sửa/xóa thẻ cá nhân của mình; thẻ hệ thống và thẻ người khác không trở thành dữ liệu có thể sửa bằng tài khoản này.
-
-**Đối chiếu:** [FlashcardsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/FlashcardsController.cs), [validation phía client](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/SPEC-issue11.md). Đồng bộ/xung đột theo FR-22.
+- Tạo, sửa và xóa có hiệu lực với đúng bộ học khi đọc lại. Biểu mẫu từ chối mặt thẻ bắt buộc bị bỏ trống.
+- Thử thao tác bằng tài khoản khác với cùng mã thẻ để xác nhận quyền sở hữu được kiểm tra. Từ vựng hệ thống có thể được lưu thành nội dung tự học qua luồng hỗ trợ.
 
 <a id="fr-06"></a>
 
-### FR-06: Ôn tập theo lịch SRS
+### FR-06 Ôn thẻ theo lịch Leitner
 
-**Tác nhân/điều kiện:** người học đã có thẻ; lưu tiến độ server cần đăng nhập.
+Người học lật thẻ và chọn Đã nhớ hoặc Chưa nhớ. Chế độ ôn ngắt quãng dùng hộp Leitner và ngày địa phương UTC+7. [Leitner](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/Leitner.cs) · [FlashcardService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/FlashcardService.cs)
 
-**Yêu cầu:** lấy thẻ đến hạn và thẻ mới, cho xem câu hỏi/đáp án, ghi nhận nhớ/chưa nhớ để cập nhật lịch ôn.
-
-**Tiêu chí nghiệm thu:**
-1. Phiên học trình bày được thẻ và cho người học mở đáp án trước khi tự đánh giá.
-2. Ghi nhận nhớ/chưa nhớ cập nhật trạng thái, số lần lặp, khoảng ôn và ngày ôn tiếp theo cho đúng thẻ/người học.
-3. Tải lại dữ liệu server giữ kết quả đã lưu; khi không có thẻ phù hợp, hệ thống thông báo thay vì mở phiên rỗng.
-
-**Đối chiếu:** [ReviewController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/ReviewController.cs). API hiện nhận giá trị `Remembered` đúng/sai, không nhận điểm 0–5 trực tiếp từ người dùng.
+- Bộ lọc đến hạn đưa thẻ mới và thẻ đã tới ngày ôn vào phiên. Đánh giá thẻ đến hạn cập nhật hộp và ngày ôn tiếp theo theo quy tắc Leitner.
+- Thẻ Chưa nhớ trong lượt đến hạn quay về hộp đầu. Ôn sớm vào thẻ chưa đến hạn giữ lịch đang có. Đọc lại tiến độ đúng bộ học và người học.
 
 <a id="fr-07"></a>
 
-### FR-07: Luyện tập trắc nghiệm và nhập đáp án
+### FR-07 Luyện tập trắc nghiệm, tự luận và ghép thẻ
 
-**Tác nhân/điều kiện:** người học có bộ thẻ phù hợp.
+Người học có thể luyện từ vựng theo chủ đề bằng Trắc nghiệm & Tự luận hoặc Game ghép thẻ. [VocabController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/VocabController.cs) · [Các chế độ luyện tập](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Views/Shared/_PracticeTabs.cshtml)
 
-**Yêu cầu:** chọn danh mục/chủ đề, số câu và chế độ luyện tập; trả lời, xem phản hồi và kết quả cuối phiên.
-
-**Tiêu chí nghiệm thu:**
-1. Tạo phiên theo lựa chọn; thiếu dữ liệu phù hợp được thông báo trước khi bắt đầu.
-2. Chọn đáp án hoặc nhập câu trả lời nhận phản hồi đúng/sai và đáp án đối chiếu.
-3. Kết thúc hiển thị điểm/số câu đúng, cho xem câu sai và luyện lại; mỗi câu chỉ tính điểm một lần.
-
-**Đối chiếu:** [script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/script.js). Trắc nghiệm sinh trong Studio được mô tả thêm ở FR-12.
+- Chủ đề hợp lệ cung cấp câu hỏi hoặc cặp ghép đúng tập dữ liệu. Khi chủ đề thiếu dữ liệu, giao diện hướng dẫn chọn nội dung phù hợp.
+- Người học nhận phản hồi sau khi trả lời và xem kết quả của lượt luyện. Các bài do lớp giao theo FR-25 và FR-26.
 
 <a id="fr-08"></a>
 
-### FR-08: Tạo nội dung học bằng AI từ văn bản/tệp
+### FR-08 Tạo thẻ và câu hỏi từ nội dung
 
-**Tác nhân/điều kiện:** người học đã đăng nhập; API và dịch vụ AI sẵn sàng.
+Người học đưa văn bản hoặc tệp được hỗ trợ vào luồng tạo thẻ hoặc câu hỏi. Hệ thống trình bày bản xem trước để người học xác nhận lưu. [ImportController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/ImportController.cs) · [AiGenerateService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AiGenerateService.cs) · [Kiểm thử tạo câu hỏi](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/AiTaoCauHoiTests.cs)
 
-**Yêu cầu:** nhận văn bản hoặc nội dung trích xuất từ tệp được hỗ trợ để sinh flashcard/câu hỏi trắc nghiệm; cho xem kết quả trước khi lưu thẻ.
-
-**Tiêu chí nghiệm thu:**
-1. Nội dung hợp lệ tạo được kết quả có câu hỏi và đáp án theo loại đã yêu cầu.
-2. Người học chọn các thẻ cần lưu; các thẻ đã lưu xuất hiện trong thư viện cá nhân và có thể ôn tập.
-3. Nội dung trống, tệp không được hỗ trợ hoặc AI lỗi hiển thị thông báo; không tạo thẻ rỗng hay báo đã lưu kết quả lỗi.
-
-**Đối chiếu:** [AiController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/AiController.cs), [script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/script.js). Bộ nhập tệp độc lập có hợp đồng riêng; không mặc định hỗ trợ mọi định dạng của nguồn sổ tay tại FR-10.
+- Văn bản có nội dung và đầu ra đúng cấu trúc tạo bản xem trước. Sau xác nhận, mục hợp lệ xuất hiện trong bộ học hoặc quiz được chọn.
+- Tệp rỗng, sai định dạng hoặc vượt giới hạn nhận thông báo. Khi tạo thẻ bằng quy tắc dự phòng do thiếu key hoặc Gemini lỗi, giao diện nêu cách thẻ đã được tạo.
 
 <a id="fr-09"></a>
 
-### FR-09: Quản lý sổ tay
+### FR-09 Quản lý sổ tay
 
-**Tác nhân/điều kiện:** người học đã đăng nhập.
+Người học đã đăng nhập có thể tạo, mở và xóa sổ tay cá nhân. [NotebooksController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/NotebooksController.cs) · [NotebookService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookService.cs) · [Kiểm thử Sổ tay AI](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/SoTayAiTests.cs)
 
-**Yêu cầu:** tạo sổ tay theo tiêu đề, xem danh sách, mở sổ tay và xóa sổ tay của mình.
-
-**Tiêu chí nghiệm thu:**
-1. Tạo thành công làm xuất hiện sổ tay mới trong danh sách; mở sổ tay tải đúng nguồn và ghi chú.
-2. Xóa thành công loại sổ tay cùng nguồn/ghi chú thuộc sổ tay đó khỏi dữ liệu truy cập được.
-3. Đổi sổ tay không mang nguồn hoặc phản hồi đang chờ của sổ tay cũ sang sổ tay mới.
-
-**Đối chiếu:** [NotebooksController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/NotebooksController.cs), [notebook.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/notebook.js).
+- Mở sổ tay tải đúng nguồn và ghi chú của sổ đó. Xóa sổ tay loại sổ cùng nguồn và ghi chú khỏi dữ liệu truy cập được.
+- Tài khoản khác dùng cùng mã sổ tay bị từ chối truy cập. Chuyển sổ tay hiển thị đúng dữ liệu của sổ mới.
 
 <a id="fr-10"></a>
 
-### FR-10: Quản lý nguồn tài liệu
+### FR-10 Quản lý nguồn tài liệu
 
-**Tác nhân/điều kiện:** người học đã đăng nhập và mở sổ tay của mình.
+Sổ tay nhận văn bản dán, URL công khai và tệp hỗ trợ. Chức năng đọc ảnh PNG, JPG và WebP dùng Gemini để trích văn bản làm nguồn. [NotebookService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookService.cs) · [AiGenerateService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AiGenerateService.cs) · [NotebookUrlReader](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookUrlReader.cs)
 
-**Yêu cầu:** thêm nguồn bằng văn bản, URL công khai hoặc tệp; xem danh sách và xóa nguồn. Ảnh/PDF được dùng chung cho hỏi đáp, Studio và Gia sư.
-
-**Tiêu chí nghiệm thu:**
-1. Nguồn hợp lệ xuất hiện trong đúng sổ tay và còn sau tải lại trang; tải tệp chỉ lưu nguồn, không tự giải bài.
-2. Bộ nhập nguồn hỗ trợ JPG/JPEG, PNG, WebP, PDF, TXT, MD và CSV theo [giới hạn nguồn ảnh/tài liệu](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/TutorChecks/OCR.md); vượt giới hạn hoặc URL không đọc được phải báo lỗi.
-3. Xóa nguồn loại nội dung đó khỏi các yêu cầu AI tiếp theo và xóa ngữ cảnh hội thoại/gợi ý đang hiển thị có thể tham chiếu nguồn cũ; ghi chú đã lưu vẫn còn.
-
-**Đối chiếu:** [NotebooksController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/NotebooksController.cs), [nhập URL](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/URL_IMPORT.md), [nguồn ảnh/tài liệu](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/TutorChecks/OCR.md).
+- Thêm nguồn hợp lệ hiển thị nội dung trong đúng sổ tay sau khi tải lại. PDF có lớp chữ, DOCX, PPTX, XLSX và tệp chữ được đọc theo luồng hỗ trợ. PDF scan cần ảnh hoặc văn bản đã trích.
+- Vượt giới hạn số nguồn, tệp rỗng, URL bị chặn hoặc tệp lỗi có thông báo. Nguồn đã xóa được loại khỏi các yêu cầu AI tiếp theo.
 
 <a id="fr-11"></a>
 
-### FR-11: Hỏi đáp theo nguồn và gợi ý câu hỏi
+### FR-11 Hỏi đáp theo nguồn và gợi ý câu hỏi
 
-**Tác nhân/điều kiện:** người học đã đăng nhập; sổ tay có ít nhất một nguồn; AI sẵn sàng.
+Với sổ tay có nguồn và key Gemini hợp lệ, người học có thể hỏi đáp, chọn câu hỏi gợi ý và xem trích dẫn từ tài liệu. [NotebookService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookService.cs) · [SourceGrounding](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/SourceGrounding.cs) · [notebook.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/notebook.js) · [AiController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/AiController.cs)
 
-**Yêu cầu:** hỏi bằng văn bản dựa trên nguồn của sổ tay, đọc trả lời có trích dẫn và chọn câu hỏi gợi ý.
-
-**Tiêu chí nghiệm thu:**
-1. Gửi câu hỏi hợp lệ hiển thị câu trả lời và trích dẫn đối chiếu được với nguồn đang dùng.
-2. Câu hỏi trống hoặc sổ tay chưa có nguồn được thông báo; dữ liệu nguồn không đủ phải được nêu rõ trong trả lời.
-3. Câu hỏi tiếp theo sử dụng ngữ cảnh hội thoại hiện tại; đổi tài khoản/sổ tay không hiển thị phản hồi trễ của ngữ cảnh cũ.
-
-**Đối chiếu:** [NotebooksController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/NotebooksController.cs), [NotebookAi](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Services/NotebookAi.cs). Độ đúng và an toàn câu trả lời đánh giá theo NFR-14.
+- Câu trả lời có căn cứ kèm đoạn trích đối chiếu được. Khi nguồn thiếu căn cứ, ứng dụng báo thiếu thông tin. Câu hỏi rỗng hoặc vượt giới hạn được báo lỗi.
+- Lịch sử hiển thị trên trình duyệt theo tài khoản và sổ tay. Trợ lý AI trong bộ học áp dụng quyền xem nguồn và quy tắc của bài giao.
 
 <a id="fr-12"></a>
 
-### FR-12: Tạo tài liệu ôn tập trong Studio
+### FR-12 Tạo tài liệu ôn tập trong Studio
 
-**Tác nhân/điều kiện:** người học đã đăng nhập; sổ tay có nguồn; AI sẵn sàng.
+Studio hỗ trợ tóm tắt, hướng dẫn ôn tập, FAQ, dòng thời gian, sơ đồ tư duy, flashcard, trắc nghiệm và bản tổng quan để nghe. [NotebookAiService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookAiService.cs) · [notebook.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/notebook.js) · [Kiểm thử Studio và Gia sư](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/SoTayStudioGiaSuTests.cs)
 
-**Yêu cầu:** sinh tóm tắt, hướng dẫn ôn tập, FAQ, dòng thời gian, sơ đồ tư duy, flashcard, trắc nghiệm hoặc bản tổng quan để nghe; cho nhập trọng tâm tùy chọn.
-
-**Tiêu chí nghiệm thu:**
-1. Chọn loại nội dung trả kết quả được hiển thị theo đúng loại; lỗi sinh/định dạng được thông báo.
-2. Flashcard sinh ra có thể lưu vào thư viện cá nhân; trắc nghiệm cho chọn đáp án, xem giải thích và điểm cuối bài.
-3. Nội dung văn bản có thể lưu thành ghi chú; đọc bản tổng quan bằng âm thanh phụ thuộc khả năng tổng hợp giọng nói của trình duyệt và có thao tác dừng.
-
-**Đối chiếu:** [notebook.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/notebook.js), [NotebookAi](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Services/NotebookAi.cs).
+- Chọn loại nội dung và nhập trọng tâm tùy chọn. Kết quả hợp lệ hiển thị đúng loại, đầu ra lỗi được báo rõ.
+- Có thể thử lật thẻ hoặc làm quiz trực tiếp và lưu nội dung phù hợp thành bộ học. Bản tổng quan hỗ trợ nghe và dừng nếu trình duyệt có giọng đọc.
 
 <a id="fr-13"></a>
 
-### FR-13: Lưu và quản lý ghi chú
+### FR-13 Lưu và quản lý ghi chú
 
-**Tác nhân/điều kiện:** người học đã đăng nhập và mở sổ tay của mình.
+Người học có thể lưu ghi chú văn bản hoặc lưu kết quả phù hợp từ Sổ tay AI vào ghi chú. [NotebookService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookService.cs) · [Kiểm thử Sổ tay AI](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/SoTayAiTests.cs)
 
-**Yêu cầu:** lưu ghi chú với tiêu đề/nội dung, lưu kết quả học tập vào ghi chú, xem lại và xóa ghi chú.
-
-**Tiêu chí nghiệm thu:**
-1. Lưu thành công tạo ghi chú trong đúng sổ tay, còn sau tải trang/đăng nhập lại.
-2. Mở ghi chú hiển thị nội dung đã lưu; ghi chú chứa code giữ được dòng và thụt dòng.
-3. Xóa ghi chú không xóa nguồn hoặc các ghi chú khác của sổ tay.
-
-**Đối chiếu:** [NotebooksController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/NotebooksController.cs), [hướng dẫn lưu phân tích code](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/TutorChecks/PROGRAMMING.md).
+- Ghi chú hợp lệ còn sau tải lại và giữ xuống dòng, thụt dòng của nội dung. Ghi chú trống hoặc quá 20.000 ký tự được báo lỗi.
+- Xóa ghi chú loại đúng mục được chọn. Các nguồn và ghi chú còn lại vẫn truy cập được trong cùng sổ.
 
 <a id="fr-14"></a>
 
-### FR-14: Gia sư giải bài, kiểm tra và gợi ý
+### FR-14 Gia sư giải bài, kiểm tra bài làm và tự luyện
 
-**Tác nhân/điều kiện:** người học đã đăng nhập, có sổ tay; AI sẵn sàng. Có thể nhập đề trực tiếp hoặc tham chiếu nguồn đã thêm.
+Gia sư nhận đề người học nhập và văn bản nguồn đã thêm, hỗ trợ Giải bài, Kiểm tra bài làm và Tự luyện theo kiểu Từng bước hoặc Ngắn gọn. [NotebookAiService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookAiService.cs) · [Kiểm thử Gia sư](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/SoTayStudioGiaSuTests.cs)
 
-**Yêu cầu:** hỗ trợ giải bài, kiểm tra bài làm, tự luyện với gợi ý theo mức và xem lời giải khi người học yêu cầu.
-
-**Tiêu chí nghiệm thu:**
-1. Đề hợp lệ nhận hướng dẫn phù hợp chế độ đã chọn; thiếu dữ kiện nhận câu hỏi làm rõ.
-2. Chế độ kiểm tra yêu cầu bài làm; chế độ gợi ý hỗ trợ mức 1–3 và phải tránh lộ đáp án cuối trước khi yêu cầu lời giải.
-3. Chuyển giữa Theo nguồn và Gia sư dùng được cùng nguồn ảnh/PDF đã lưu; thao tác Bài mới xóa nháp/hội thoại nhưng giữ nguồn và ghi chú đã lưu.
-
-**Đối chiếu:** [TutorService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Services/TutorService.cs), [hướng dẫn nguồn dùng chung](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/TutorChecks/OCR.md). Chất lượng gợi ý/giải bài cần kiểm thử NFR-14.
+- Chế độ kiểm tra yêu cầu bài làm. Khi thiếu dữ kiện, người học nhận yêu cầu bổ sung hoặc báo lỗi tương ứng.
+- Tự luyện hỗ trợ gợi ý theo mức 1–3. Chất lượng hướng dẫn, việc tránh đưa lời giải quá sớm và khả năng đối chiếu nguồn được nghiệm thu theo NFR-14.
 
 <a id="fr-15"></a>
 
-### FR-15: Trợ giảng lập trình
+### FR-15 Trợ giảng lập trình
 
-**Tác nhân/điều kiện:** người học đã đăng nhập, mở Gia sư → Lập trình; AI sẵn sàng.
+Chế độ Lập trình nhận mô tả bài, ngôn ngữ và mã người học dán. Kết quả trình bày chẩn đoán và gợi ý sửa dưới dạng văn bản. [NotebookAiService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookAiService.cs) · [Lời nhắc cho Gia sư](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Prompts/NotebookPrompts.cs) · [notebook.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/notebook.js)
 
-**Yêu cầu:** phân tích code Python/JavaScript cùng đề bài và lỗi tùy chọn; hỗ trợ hỏi tiếp và lưu phân tích.
-
-**Tiêu chí nghiệm thu:**
-1. Kết quả đủ dữ kiện trình bày chẩn đoán, vị trí liên quan, bản sửa, giải thích và ca kiểm thử dự kiến; thiếu dữ kiện phải hỏi bổ sung.
-2. Luôn thể hiện **Chưa chạy code**; ứng dụng không thực thi code do người dùng hoặc AI cung cấp.
-3. Thay code/ngôn ngữ/đề/lỗi bỏ ngữ cảnh phân tích cũ; lỗi AI giữ đầu vào để thử lại; ghi chú lưu được code gốc và phân tích.
-
-**Đối chiếu:** [đặc tả trợ giảng lập trình](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/TutorChecks/PROGRAMMING.md).
+- Với đầu vào hợp lệ, đọc được các điểm cần kiểm tra, lời giải thích và gợi ý chạy thử. Người học có thể lưu phân tích thành ghi chú.
+- Người học tự thực thi và xác nhận chương trình trong môi trường của mình. Kết quả từ Gia sư được xem như đề xuất để đối chiếu.
 
 <a id="fr-16"></a>
 
-### FR-16: Nhập câu hỏi và đọc trả lời bằng giọng nói
+### FR-16 Nhập và đọc bằng giọng nói
 
-**Tác nhân/điều kiện:** người học dùng sổ tay; trình duyệt hỗ trợ tính năng tương ứng; nhận giọng nói cần quyền micro.
+Sổ tay cho nhập câu hỏi bằng giọng nói và nghe câu trả lời khi trình duyệt hỗ trợ. Nhận giọng nói cần quyền micro. [notebook.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/notebook.js)
 
-**Yêu cầu:** bắt đầu/dừng nhập tiếng Việt bằng giọng nói, sửa văn bản trước khi gửi và đọc/dừng câu trả lời.
-
-**Tiêu chí nghiệm thu:**
-1. Văn bản nhận diện được đưa vào ô nhập để chỉnh sửa, không tự gửi câu hỏi chỉ vì đã nhận diện xong.
-2. Người học chủ động đọc và dừng câu trả lời; đổi ngữ cảnh không tiếp tục phát nội dung của tài khoản/sổ tay trước.
-3. Không hỗ trợ, từ chối quyền hoặc nhận diện lỗi có thông báo; nhập bàn phím và đọc văn bản vẫn dùng được.
-
-**Đối chiếu:** [voice.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/voice.js), [báo cáo kiểm tra giọng nói](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/HUNG-ISSUES-REPORT.md). Cần thử micro/loa thật trước nghiệm thu; kết quả giả lập không thay thế thử thiết bị.
+- Văn bản nhận diện xuất hiện trong ô nhập để người học sửa và chủ động gửi.
+- Người học có thể nghe hoặc dừng. Khi thiếu quyền hoặc trình duyệt thiếu hỗ trợ, ô nhập và nội dung dạng chữ vẫn sử dụng được.
 
 <a id="fr-17"></a>
 
-### FR-17: Quản lý công việc Kanban
+### FR-17 Quản lý công việc Kanban
 
-**Tác nhân/điều kiện:** người học; lưu công việc server cần đăng nhập.
+Người học có thể tạo, sửa, xóa, tìm và lọc công việc theo ưu tiên, rồi chuyển hoặc sắp xếp việc giữa Chưa bắt đầu, Đang làm và Hoàn thành. [KanbanService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/KanbanService.cs) · [Kiểm thử Kanban](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/KanbanTests.cs)
 
-**Yêu cầu:** tạo, xem chi tiết, sửa, xóa công việc; quản lý tiêu đề, mô tả, hạn hoàn thành, ưu tiên; chuyển và sắp xếp công việc trong ba cột Todo, Doing, Done; tìm kiếm/lọc ưu tiên.
-
-**Tiêu chí nghiệm thu:**
-1. Tạo/sửa hợp lệ hiển thị đúng thông tin; tiêu đề trống hoặc quá 200 ký tự, mô tả quá 5.000 ký tự và ưu tiên không hợp lệ bị từ chối.
-2. Chuyển cột/sắp xếp cập nhật trạng thái và vị trí; sau lưu server thành công và tải lại, thứ tự được giữ.
-3. Tìm kiếm/lọc chỉ thay đổi tập công việc hiển thị; xóa đúng công việc đã chọn. Lưu thất bại phải báo lỗi, không thể hiện là đã đồng bộ.
-
-**Đối chiếu:** [TasksController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/TasksController.cs), [kanban.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/kanban.js).
+- Tiêu đề từ 1 đến 200 ký tự và mô tả tối đa 5.000 ký tự theo quy tắc lưu. Việc hợp lệ xuất hiện với thông tin đã nhập.
+- Vị trí và trạng thái sau khi di chuyển còn đúng khi tải lại. Lỗi ghi được phản hồi, quyền cập nhật được kiểm tra theo chủ công việc.
 
 <a id="fr-18"></a>
 
-### FR-18: Quản lý lịch học định kỳ
+### FR-18 Quản lý lịch học định kỳ và nhắc giờ
 
-**Tác nhân/điều kiện:** người học đã đăng nhập.
+Người học có thể tạo, sửa và xóa lịch theo ngày trong tuần, giờ bắt đầu, giờ kết thúc và chủ đề. Ứng dụng hỗ trợ nhắc lịch và gợi ý học bù. [ScheduleController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/ScheduleController.cs) · [StudyPlanService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/StudyPlanService.cs) · [Kiểm thử lịch học](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/LichHocTests.cs)
 
-**Yêu cầu:** tạo/xem/sửa/xóa lịch học theo ngày trong tuần, giờ bắt đầu, thời lượng, nhãn; bật/tắt lịch.
-
-**Tiêu chí nghiệm thu:**
-1. Lịch hợp lệ được lưu cho tài khoản hiện tại và hiển thị theo ngày/giờ; giờ sai định dạng được báo lỗi.
-2. Sửa/xóa chỉ tác động lịch đã chọn; thay đổi còn sau tải lại dữ liệu.
-3. Lịch tắt không xuất hiện trong danh sách lịch hoạt động; bật lại bằng ID hợp lệ đưa lịch trở lại danh sách đó.
-
-**Đối chiếu:** [StudyStatsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/StudyStatsController.cs). API danh sách hiện chỉ trả lịch hoạt động; cần kiểm thử riêng khả năng chọn lại lịch đã tắt trên UI. Gửi email/push nhắc lịch không nằm trong yêu cầu này.
+- Xếp lịch hợp lệ rồi tải lại lưới tuần. Nhập giờ kết thúc trước hoặc trùng giờ bắt đầu để kiểm tra thông báo.
+- Khi trình duyệt cho phép nhắc giờ, thử ca đến giờ học và ca lỡ giờ. Cài đặt cho phép chọn kiểu thông báo hoặc âm thanh được hỗ trợ.
 
 <a id="fr-19"></a>
 
-### FR-19: Thống kê hoạt động và chuỗi ngày học
+### FR-19 Theo dõi hoạt động và chuỗi ngày học
 
-**Tác nhân/điều kiện:** người học có dữ liệu học; xem dữ liệu server cần đăng nhập.
+Trang chủ và Tổng quan hiển thị hoạt động học theo dữ liệu đã ghi nhận, gồm lượt ôn thẻ, câu đã trả lời và chuỗi ngày học. [StudyPlanService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/StudyPlanService.cs) · [OverviewService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/OverviewService.cs) · [HomeController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/HomeController.cs)
 
-**Yêu cầu:** ghi nhận số thẻ đã ôn và phút học theo ngày, xem thống kê và chuỗi ngày học hiện tại/dài nhất.
-
-**Tiêu chí nghiệm thu:**
-1. Ngày học đã lưu hiển thị đúng số thẻ/phút; truy vấn khoảng ngày chỉ trả dữ liệu trong khoảng.
-2. Ngày có số thẻ đã ôn lớn hơn 0 được tính là ngày học; các ngày liên tiếp tạo chuỗi, ngày bị ngắt tách chuỗi.
-3. Ngày hiện tại được xác định theo UTC+7. Theo quy tắc API hiện có, chuỗi hiện tại bắt đầu từ hôm nay: hôm nay chưa học thì bằng 0; ngày học gần nhất và chuỗi dài nhất vẫn được trả riêng.
-
-**Đối chiếu:** [StudyStatsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/StudyStatsController.cs), [script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/script.js). Cần đối chiếu thống kê cục bộ với server trong cùng bộ dữ liệu nghiệm thu.
+- Ôn thẻ hoặc trả lời quiz làm phát sinh ngày học theo UTC+7. Hôm nay chưa học vẫn tính chuỗi từ hôm qua. Chuỗi đứt khi bỏ trọn một ngày.
+- Mục tiêu hôm nay phản ánh hoạt động ôn thẻ, trả lời quiz và ghi chú đã ghi nhận. Tải lại trang hiển thị đúng hoạt động của tài khoản.
 
 <a id="fr-20"></a>
 
-### FR-20: Phân tích điểm yếu và chuyển sang luyện tập
+### FR-20 Phân tích điểm yếu và tạo bộ ôn
 
-**Tác nhân/điều kiện:** người học đã đăng nhập và có tiến độ học thẻ.
+Trang Điểm yếu phân tích lượt ôn thẻ và đáp án đầu tiên của quiz theo dữ liệu người học được phép xem. [WeakAreaService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/WeakAreaService.cs) · [Kiểm thử Điểm yếu](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/DiemYeuTests.cs)
 
-**Yêu cầu:** phân tích tiến độ theo danh mục/chủ đề, hiển thị điểm yếu cùng lý do/gợi ý và cho chuyển sang luyện tập liên quan.
-
-**Tiêu chí nghiệm thu:**
-1. Chưa có dữ liệu học trả trạng thái thiếu dữ liệu và hướng dẫn học thêm.
-2. Với fixture đủ dữ liệu, nhóm có ít nhất 3 bản ghi tiến độ và tỷ lệ tính theo quy tắc hiện có dưới 70% được nhận diện; hiển thị chủ đề, chỉ số và hành động gợi ý.
-3. Chọn luyện tập chuyển tới bộ câu hỏi phù hợp; kết quả phân tích chỉ thuộc tài khoản hiện tại.
-
-**Đối chiếu:** [WeakAreaService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Services/WeakAreaService.cs), [script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/script.js). Chỉ số hiện suy ra từ trạng thái tiến độ thẻ (`known`, `review`, số lần lặp), không phải tỷ lệ đúng từ một lịch sử đầy đủ mọi lần làm bài.
+- Bộ thẻ hoặc bài quiz có ít nhất 3 mẫu hợp lệ và độ chính xác dưới 70% xuất hiện theo mức độ yếu. Bài kiểm tra chỉ góp dữ liệu sau khi đáp án được phép xem.
+- Tạo bộ ôn lấy thẻ đang Chưa nhớ hoặc câu đã trả lời sai, sau đó mở được bộ đã lưu trong Thư viện.
 
 <a id="fr-21"></a>
 
-### FR-21: Học cục bộ và sử dụng ngoại tuyến
+### FR-21 Ôn thẻ khi mất mạng và cài ứng dụng
 
-**Tác nhân/điều kiện:** người học trên thiết bị có dữ liệu cục bộ; mở lại ứng dụng ngoại tuyến cần tài nguyên đã được cache.
+Người học có thể tiếp tục ôn thẻ trên trang đã mở khi mất mạng. Bài ôn tập lớp giao áp dụng tùy chọn cho ôn thẻ ngoại tuyến của giảng viên. [Ôn thẻ](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Views/Flashcards/Study.cshtml) · [Service worker](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/sw.js) · [Kiểm thử chính sách ôn ngoại tuyến](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/OnTheKhiMatMangTests.cs)
 
-**Yêu cầu:** tiếp tục xem/học thẻ đã có và giữ dữ liệu cục bộ trong phạm vi được hỗ trợ khi không có mạng.
-
-**Tiêu chí nghiệm thu:**
-1. Sau khi tải ứng dụng và chuẩn bị dữ liệu, ngắt mạng vẫn mở được phần giao diện đã cache và học thẻ có trên thiết bị.
-2. Tải lại trang trong cùng ngữ cảnh lưu trữ giữ dữ liệu cục bộ đã ghi; không hiển thị dữ liệu cá nhân của tài khoản trước sau khi chuyển tài khoản.
-3. Các thao tác cần AI, Google hoặc dữ liệu server chưa tải có thông báo phù hợp; không hứa hẹn hỏi đáp AI ngoại tuyến.
-
-**Đối chiếu:** [script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/script.js), [NFR-11](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-phi-chuc-nang#nfr-11). Cài PWA và khả năng cache phụ thuộc trình duyệt, cần kiểm thử theo ma trận NFR-11.
+- Tắt mạng giữa phiên tự ôn để kiểm tra lật thẻ, ghi đánh giá tạm và trạng thái chờ gửi. Trong bài giao theo cấu hình mặc định, hệ thống yêu cầu lưu được đánh giá rồi mới chuyển thẻ.
+- Mở một trang mới khi mất mạng hiển thị trang báo ngoại tuyến. Trên trình duyệt hỗ trợ, Cài đặt có hướng dẫn hoặc nút cài ứng dụng.
 
 <a id="fr-22"></a>
 
-### FR-22: Đồng bộ và xử lý xung đột thẻ
+### FR-22 Gửi bù đánh giá thẻ sau khi có mạng
 
-**Tác nhân/điều kiện:** người học đăng nhập; thao tác cục bộ thuộc đúng tài khoản; server truy cập được khi đồng bộ.
+Trình duyệt giữ hàng đợi đánh giá theo tài khoản và gửi lại theo thứ tự khi mạng và phiên tương ứng sẵn sàng. [offline-cards.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/offline-cards.js) · [FlashcardService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/FlashcardService.cs)
 
-**Yêu cầu:** tải dữ liệu cá nhân từ server, gửi các thao tác đang chờ được hỗ trợ và xử lý khi thẻ đã thay đổi trên server.
+- Đánh giá được xác nhận sẽ rời hàng đợi. Lỗi mạng tạm thời giữ đánh giá để thử tiếp, máy chủ từ chối dứt điểm thì giao diện báo đánh giá bị từ chối.
+- Đổi sang tài khoản khác để kiểm tra gửi bù đúng người. Máy chủ kiểm tra lại quyền và hạn bài lúc nhận. Ca mất phản hồi sau khi đã lưu cần theo dõi nguy cơ gửi lặp.
 
-**Tiêu chí nghiệm thu:**
-1. Hàng đợi thẻ hỗ trợ tạo/sửa/xóa và ghi ngày học; thao tác chỉ được bỏ khỏi hàng đợi sau khi gửi thành công.
-2. Khi cập nhật/xóa gửi phiên bản thẻ cũ và server báo xung đột, không tự báo thành công; người học có thể tải bản server hoặc chọn cách xử lý được UI hỗ trợ.
-3. Mất mạng giữ thao tác chưa gửi để thử lại; đổi tài khoản không gửi hàng đợi hay áp dụng phản hồi của tài khoản cũ vào tài khoản mới.
+<a id="fr-24"></a>
 
-**Đối chiếu:** [hàng đợi trong script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/script.js), [FlashcardsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/backend/MindSprint.Api/Controllers/FlashcardsController.cs), [api.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/frontend/api.js). Không suy rộng hàng đợi thẻ thành bảo đảm mọi chức năng, bao gồm sổ tay/AI/Kanban, đều đồng bộ ngoại tuyến. Toàn vẹn khi cập nhật đồng thời kiểm thử theo NFR-07.
+### FR-24 Tạo lớp và quản lý thành viên
 
-## 5. Truy vết và nghiệm thu
+Giảng viên có thể tạo lớp, cấp mã và QR vào lớp, chọn tham gia ngay hoặc chờ duyệt, quản lý học viên và mời giảng viên phụ. [ClassroomsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/ClassroomsController.cs) · [ClassroomService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/ClassroomService.cs) · [ClassTransfersController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/ClassTransfersController.cs)
 
-| Nhóm yêu cầu | NFR liên quan | Kịch bản tối thiểu |
+- Mã hợp lệ dẫn người học vào đúng lớp hoặc trạng thái chờ duyệt. Mã sai hoặc hết hiệu lực có thông báo phù hợp.
+- Thử các vai trò học viên, giảng viên chính và giảng viên phụ khi duyệt, quản lý thành viên và gửi hoặc nhận đề nghị chuyển lớp. Thao tác có hiệu lực theo quyền của từng lớp.
+
+<a id="fr-25"></a>
+
+### FR-25 Tạo và cấu hình bài giao
+
+Giảng viên có quyền có thể giao bài ôn tập hoặc kiểm tra. Nội dung hỗ trợ quiz, thẻ, bài kết hợp và bài làm theo đề tài liệu theo chế độ tương ứng. [AssignmentsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/AssignmentsController.cs) · [AssignmentService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AssignmentService.cs) · [PapersController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/PapersController.cs)
+
+- Bài ôn tập nhận hạn nộp, số lượt và phần bắt buộc theo hình thức. Bài kiểm tra nhận thời điểm mở hoặc mở trực tiếp và thời lượng làm.
+- Kiểm tra bộ học, quiz, tệp đề và quyền với lớp trước khi giao. Bài hợp lệ xuất hiện ở đúng lớp với thời gian và trạng thái đã cấu hình.
+
+<a id="fr-26"></a>
+
+### FR-26 Tham gia, làm và nộp bài
+
+Học viên mở bài được giao hoặc tham gia bằng mã hợp lệ. Bài có cấu hình cho khách áp dụng điều kiện vào bài tương ứng. [LearnController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/LearnController.cs) · [AttemptService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AttemptService.cs) · [PaperTestService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/PaperTestService.cs) · [Kiểm thử lượt làm](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/Tang3AttemptTests.cs)
+
+- Hệ thống kiểm tra quyền, thời gian và số lượt khi bắt đầu hoặc tiếp tục. Người học có thể trả lời quiz, ôn thẻ hoặc lưu nội dung và đính kèm bài làm theo đề.
+- Nộp hoặc hết giờ đưa lượt vào trạng thái kết thúc theo quy tắc của bài. Với kiểm tra có khóa thiết bị hoặc giám sát màn hình, kiểm tra ca đồng ý, đổi thiết bị và tự nộp theo cấu hình.
+
+<a id="fr-27"></a>
+
+### FR-27 Chấm điểm, báo cáo, làm lại và xếp hạng
+
+Hệ thống chấm các câu có đáp án theo quy tắc của bài. Giảng viên chấm và nhận xét bài theo đề, theo dõi điểm và quyết định công bố. [AssignmentService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AssignmentService.cs) · [AssignmentReports](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AssignmentReports.cs) · [RankingService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/RankingService.cs) · [RetakeService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/RetakeService.cs)
+
+- Giảng viên xem kết quả đúng lớp và đúng học viên. Học viên xem điểm và đáp án theo trạng thái công bố, cùng xếp hạng khi tính năng được bật.
+- Yêu cầu làm lại và quyết định của giảng viên cập nhật đúng lượt và kết quả. Kiểm tra bảng điểm và xếp hạng sau khi công bố.
+
+<a id="fr-28"></a>
+
+### FR-28 Hồ sơ và bảo mật tài khoản
+
+Người dùng quản lý tên hiển thị, ảnh đại diện, mật khẩu và các phương thức bảo vệ trong Tài khoản. [ProfileService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/ProfileService.cs) · [DeviceSessionService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/DeviceSessionService.cs) · [Kiểm thử hồ sơ cá nhân](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/HoSoCaNhanTests.cs)
+
+- Tên hợp lệ dài tối đa 100 ký tự. Đổi tên lần nữa trước 7 ngày được thông báo thời điểm thử lại. Tên đã lưu xuất hiện trong lớp và bảng điểm.
+- Đổi mật khẩu yêu cầu mật khẩu hiện tại và xác nhận mật khẩu mới. Phiên đang dùng tiếp tục hoạt động, các phiên khác bị thu hồi và người dùng nhận thư báo.
+- Kiểm tra đăng ký passkey, xác thực hai bước và thu hồi phiên thiết bị theo phương thức tài khoản đang dùng.
+
+<a id="fr-29"></a>
+
+### FR-29 Thông báo và lời mời
+
+Người dùng nhận thông báo và lời mời liên quan đến tài khoản hoặc lớp học, có thể mở mục liên quan và đánh dấu đã đọc. [NotificationsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/NotificationsController.cs) · [NotificationService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotificationService.cs) · [InvitationService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/InvitationService.cs)
+
+- Sự kiện thử nghiệm tạo thông báo cho đúng người nhận. Mở hoặc đánh dấu đã đọc cập nhật số chưa đọc sau tải lại.
+- Đồng ý hoặc từ chối lời mời hợp lệ thay đổi đúng trạng thái lời mời và quyền của người dùng. Thông báo trực tiếp cần phiên hợp lệ.
+
+<a id="fr-30"></a>
+
+### FR-30 Quản trị hệ thống và dữ liệu mẫu
+
+Quản trị viên xử lý tài khoản, báo cáo vi phạm, yêu cầu bỏ ẩn, chuyển lớp và tra nhật ký hoạt động. [AdminController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/AdminController.cs) · [ErrorPage](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/ErrorPage.cs) · [Kiểm thử tạo và xóa dữ liệu mẫu](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/DuLieuMauLopTests.cs)
+
+- Tài khoản thường bị từ chối vào trang quản trị và thấy trang 403 phù hợp. Thao tác quản trị hợp lệ cập nhật trạng thái và xuất hiện trong nhật ký khi có quy định ghi.
+- Tạo dữ liệu mẫu lớp học từ Quản trị tạo 36 học viên, 2 giảng viên mẫu và 4 lớp. Xóa dữ liệu mẫu loại đúng dữ liệu mẫu, đối chiếu lại bằng tài khoản kiểm thử.
+
+<a id="fr-31"></a>
+
+### FR-31 Soạn quiz, văn bản nguồn và nhập nội dung
+
+Chủ bộ học có thể soạn quiz và thêm văn bản nguồn. Nhập mẫu Excel đi qua trang xem trước và kiểm tra dữ liệu trước khi ghi. [StudyLibraryService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/StudyLibraryService.cs) · [ImportController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/ImportController.cs) · [SourceTextsController](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Controllers/SourceTextsController.cs)
+
+- Sửa câu hỏi và đáp án rồi tải lại quiz để kiểm tra. Đánh dấu sẵn sàng chỉ thành công khi quiz thỏa các quy tắc nội dung áp dụng.
+- Tệp Excel hợp lệ hiển thị dữ liệu xem trước. Dòng sai được chỉ rõ để xử lý trước khi lưu. Văn bản nguồn được gắn vào đúng bộ học.
+
+## 4. Truy vết và nghiệm thu
+
+FR-23 dành cho kế hoạch học bằng AI trong đặc tả lịch sử. Lịch học và Kanban trong bản MVC áp dụng FR-17 và FR-18. [Đặc tả trước khi chuyển sang MVC](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9c86527291ae1e2ddf538fac804a371ba09e8a86/docs/requirements/software-requirements.md)
+
+| Nhóm | Kịch bản kiểm chứng | NFR liên quan |
 | --- | --- | --- |
-| FR-01–03 | NFR-03, 05, 10 | Đăng ký → đăng nhập → hết hạn phiên → đăng xuất; Google mới và liên kết email cũ |
-| FR-04–08 | NFR-01, 03, 04, 07, 14 | Tạo thẻ → học → luyện tập → tải lại; AI thành công và lỗi |
-| FR-09–13 | NFR-03, 04, 06, 14 | Tạo sổ tay → thêm nguồn → hỏi đáp/Studio → lưu ghi chú → xóa nguồn |
-| FR-14–16 | NFR-04, 06, 10, 14 | Giải/kiểm tra/gợi ý, phân tích code, micro/đọc tiếng thật và fallback |
-| FR-17–20 | NFR-03, 07, 10 | Sửa/chuyển task, lịch học, thống kê UTC+7, phân tích fixture điểm yếu |
-| FR-21–22 | NFR-03, 06, 07, 11 | Ngắt/kết nối mạng, tải lại, xung đột phiên bản, chuyển tài khoản |
+| FR-01–03, FR-28 | Đăng ký, xác nhận, đăng nhập, liên kết Google/Microsoft, đổi tên/mật khẩu, thử lại trên phiên thiết bị khác | NFR-03, NFR-05, NFR-07 |
+| FR-04–08, FR-31 | Tạo bộ học, nhập, soạn thẻ/quiz, lọc và ôn, thử đầu vào AI hợp lệ và lỗi | NFR-01, NFR-04, NFR-06, NFR-14 |
+| FR-09–16 | Thêm hoặc xóa nguồn, hỏi đáp, Studio, Gia sư, ghi chú và giọng nói | NFR-03, NFR-04, NFR-06, NFR-10, NFR-14 |
+| FR-17–22 | Chuyển việc, sửa lịch, kiểm tra ngày học UTC+7, tạo bộ ôn và gửi bù sau khi mất mạng | NFR-03, NFR-07, NFR-10, NFR-11 |
+| FR-24–27, FR-29–30 | Tạo lớp, vào lớp bằng mã, giao và nộp bài, chấm/công bố điểm, thông báo, kiểm tra quyền quản trị | NFR-02, NFR-03, NFR-07, NFR-08, NFR-13 |
 
-Mỗi test case dùng định danh `TC-FR-xx-yy`, ghi điều kiện/dữ liệu đầu vào, bước thực hiện, kết quả mong đợi theo tiêu chí của FR, kết quả thực tế, commit, môi trường và bằng chứng. Với chức năng lưu dữ liệu, kiểm tra cả UI và dữ liệu đọc lại từ API. Với AI/Google/giọng nói, ghi rõ dùng giả lập hay dịch vụ/thiết bị thật.
+Ghi mỗi ca theo mã `TC-FR-xx-yy` cùng commit, môi trường, dữ liệu thử, kết quả quan sát và bằng chứng. Ghi rõ dùng dịch vụ ngoài thật hay giả lập cho Google, Microsoft, Gemini và giọng nói. CI của `be7352f` đã chạy thành công job xUnit với SQL Server tạm và job dựng ảnh Docker. Các ca nghiệm thu thiết bị và dịch vụ ngoài cần ghi kết quả theo môi trường đã thử. [CI của `main`](https://github.com/tungtungsahul/MindSprint-AI-D-n/actions/runs/45703769120)
 
-Chỉ đánh dấu một FR đạt khi các tiêu chí đã được kiểm tra và có bằng chứng. Nếu UI và API khác nhau, ghi lỗi hoặc khoảng trống cụ thể; không sửa yêu cầu xuống chỉ để khớp kết quả. Các ghi chú ở FR-01, FR-18, FR-19 và FR-20 là điểm cần đối chiếu khi nghiệm thu.
-
-## 6. Tài liệu liên quan và cập nhật
-
-- [Tổng quan dự án](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/README.md) và [báo cáo tính năng](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/report/BAO_CAO_MINDSPRINT.md).
-- [Sơ đồ use case](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/architecture/usecase.mmd): đối chiếu luồng nghiệp vụ; các FR tách chi tiết hơn một use case.
-- [Kiến trúc phần mềm](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/architecture/software-architecture.md), [ERD](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/architecture/erd.md) và [yêu cầu phi chức năng](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-phi-chuc-nang).
-- [Kế hoạch kiểm thử Sprint 4](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/architecture/sprint-4-test-plan.md): hiện quản lý các issue NFR; tài liệu FR này không tự tạo hoặc phân công thêm issue.
-
-Khi thêm hoặc thay đổi chức năng, cập nhật FR tương ứng, ngày sửa và test case liên quan; giữ nguyên ID đã sử dụng. Yêu cầu mới nhận ID tiếp theo. Không dùng tài liệu này để khẳng định kết quả production khi chưa có bằng chứng.
+Tài liệu đi kèm gồm hướng dẫn chạy, kiến trúc và kịch bản demo. [README](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/README.md) · [Kiến trúc MVC](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/cnpm/TAI_LIEU_KIEN_TRUC_MOI.md) · [Kịch bản demo](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/KICH_BAN_DEMO.md)

@@ -1,401 +1,198 @@
-# Yêu cầu phi chức năng — MindSprintAI
+# Yêu cầu phi chức năng của MindSprint AI
 
-Ngày lập: **12/10/2026**; rà schema: **16/10/2026** (Asia/Saigon). Nguồn kiến trúc nền: nhánh `main`, commit `9ba7acd2de05bf017ad5c2711644c9ee98bd6542`; phạm vi dữ liệu hiện hành gồm các migration PostgreSQL tiếp theo cho cache notebook, file nguồn và điểm yếu cá nhân. Các ngưỡng NFR vẫn là mục tiêu đề xuất, chưa nghiệm thu.
+Bản rà soát **2.0**, ngày **26/11/2026** (giờ Việt Nam), áp dụng cho ASP.NET Core MVC .NET 10, Identity cookie, SQL Server và Docker Compose của bản đã gộp vào `main`. [Mã nguồn `be7352f`](https://github.com/tungtungsahul/MindSprint-AI-D-n/tree/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad) · [Yêu cầu chức năng](https://github.com/tungtungsahul/MindSprint-AI-D-n/wiki/Yeu-cau-chuc-nang)
 
-## Quy ước và phạm vi
+## Quy ước nghiệm thu
 
-Các mục dưới đây là **mục tiêu nghiệm thu đề xuất cho Sprint 4**, không phải cam kết hệ thống đã đạt. Theo [phân công giữa kỳ được điều chỉnh ngày 14/10/2026](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/tasks/plan.md), toàn bộ nhiệm vụ Test, gồm 14 NFR, ở Sprint 4; các nhiệm vụ tính năng/giao diện/tài liệu ở Sprint 3. Ngưỡng do tài liệu này đề xuất cần được nhóm chốt tại sprint planning và ghi phiên bản trước khi đo; không giảm ngưỡng để hợp thức hóa kết quả thất bại. Các giới hạn ghi “hiện có” được đọc từ mã nguồn, chưa thay cho kiểm thử runtime.
+P0 chặn nghiệm thu khi vi phạm bảo mật hoặc toàn vẹn dữ liệu. P1 cần xác nhận chất lượng và vận hành. Các chỉ tiêu số bên dưới là mục tiêu nghiệm thu. CI cung cấp bằng chứng build, kiểm thử tự động với SQL Server và đóng gói Docker cho commit đã rà soát. Số đo tải, độ sẵn sàng, RPO/RTO, khả năng tiếp cận và chất lượng Gemini cần ghi theo ca và môi trường thực hiện. [CI của `main`](https://github.com/tungtungsahul/MindSprint-AI-D-n/actions/runs/45703769120)
 
-Phạm vi: giao diện chính + ASP.NET Core/PostgreSQL trên `main`; FastAPI/SQLite độc lập không nằm trong kết quả nghiệm thu này. P0 là rủi ro bảo mật/toàn vẹn chặn nghiệm thu; P1 là chất lượng/vận hành cần xác nhận. Mọi yêu cầu đều có một issue kiểm thử riêng ở Sprint 4; người chủ trì nằm trong [kế hoạch kiểm thử Sprint 4](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/1a9fecb807e7232a898a27c826615aac657fd798/docs/architecture/sprint-4-test-plan.md).
-
-Hồ sơ tải chuẩn (NFR-01/02): staging riêng, ghi CPU/RAM, region, phiên bản image/.NET/PostgreSQL và network RTT; 50 tài khoản test, 1.814 thẻ hệ thống theo seed hiện có và mỗi tài khoản 500 thẻ riêng, 100 task, 10 notebook × 5 nguồn × 5.000 ký tự. Dữ liệu này là fixture cần tạo, không phải dữ liệu thực đã thống kê. Mỗi VU giữ tài khoản riêng, think time 1 giây; request mix 35% GET flashcards, 25% GET tasks, 20% GET notebooks, 10% POST task và 10% PATCH move task đã tạo. Tối thiểu 100 mẫu cho mỗi route mỗi lần chạy; báo p95 riêng từng route. Kiểm tra assert body/ownership, không tính response sai nội dung là thành công. Loại AI/upload/Google provider thật khỏi benchmark CRUD và đo riêng. Lỗi ngoài dự kiến gồm timeout, network error, assertion fail và status không thuộc hợp đồng; 429/quota chỉ được loại ở các bài cố ý gây lỗi provider.
-
-Đo warm-up 2 phút rồi steady load 10 phút. Dùng k6/JMeter hoặc công cụ nhóm đã có, không bắt buộc thêm dependency vào ứng dụng. Không chạy tải, fault injection, restore hoặc race test trên dữ liệu người dùng thật.
+Dùng môi trường cô lập, ghi CPU/RAM, hệ điều hành, .NET, SQL Server, phiên bản ứng dụng và độ trễ mạng. Hồ sơ tải chuẩn dùng 50 tài khoản thử, dữ liệu từ vựng của phiên bản đo, mỗi tài khoản có 500 thẻ, 100 công việc, 10 sổ tay với 5 nguồn mỗi sổ. Dùng ít nhất 100 mẫu trên mỗi action, mỗi VU giữ tài khoản riêng và nghỉ 1 giây giữa thao tác. Hồ sơ gợi ý gồm 35% đọc Thư viện, 25% đọc Công việc, 20% mở Sổ tay, 10% tạo công việc và 10% chuyển công việc. Kiểm tra dữ liệu trả về và quyền, rồi đo tải bài kiểm tra, nhập tệp và nhà cung cấp AI bằng kịch bản riêng.
 
 ## Danh mục
 
-| ID | Thuộc tính | Ưu tiên | Thành phần |
-| --- | --- | --- | --- |
-| [NFR-01](#nfr-01) | Hiệu năng phản hồi | P1 | API CRUD, frontend, EF Core |
-| [NFR-02](#nfr-02) | Khả năng chịu tải và giới hạn tài nguyên | P1 | Kestrel, PostgreSQL, GeminiAvailability, URL renderer |
-| [NFR-03](#nfr-03) | Xác thực, phân quyền và cô lập tài khoản | P0 | JWT, TokenService, GoogleSignInService, controllers, phiên frontend |
-| [NFR-04](#nfr-04) | An toàn dữ liệu đầu vào và nguồn ngoài | P0 | NotebookUrlReader/Importer/Renderer, upload, text-renderer, validation API |
-| [NFR-05](#nfr-05) | Bảo mật cấu hình, truyền tải và quyền riêng tư | P0 | Vercel, Render, Program.cs, cấu hình và log |
-| [NFR-06](#nfr-06) | Khả năng phục hồi khi AI và mạng lỗi | P1 | GeminiService, GeminiAvailability, API client, UI |
-| [NFR-07](#nfr-07) | Toàn vẹn dữ liệu và cập nhật đồng thời | P0 | EF Core, PostgreSQL, Flashcards/Tasks/Study controllers |
-| [NFR-08](#nfr-08) | Tính sẵn sàng và phát hiện trạng thái dịch vụ | P1 | API health, PostgreSQL, monitor staging |
-| [NFR-09](#nfr-09) | Sao lưu và khôi phục dữ liệu | P1 | PostgreSQL và quy trình vận hành |
-| [NFR-10](#nfr-10) | Khả dụng và tiếp cận giao diện | P1 | Giao diện đăng nhập, thư viện, Kanban, notebook, dialogs |
-| [NFR-11](#nfr-11) | Tương thích trình duyệt và chế độ offline | P1 | Service worker, localStorage, account-scoped state |
-| [NFR-12](#nfr-12) | Khả năng bảo trì và triển khai tái lập | P1 | GitHub Actions, .NET build, frontend build, Docker, EF migrations |
-| [NFR-13](#nfr-13) | Khả năng quan sát và chẩn đoán lỗi | P1 | API logging, correlation, đo lỗi/thời gian/provider |
-| [NFR-14](#nfr-14) | Chất lượng và an toàn đầu ra AI | P1 | NotebookAi, TutorService, JSON validation, UI render |
+| Mã | Thuộc tính | Ưu tiên |
+| --- | --- | --- |
+| [NFR-01](#nfr-01) | Hiệu năng phản hồi | P1 |
+| [NFR-02](#nfr-02) | Chịu tải và giới hạn tài nguyên | P1 |
+| [NFR-03](#nfr-03) | Xác thực, phân quyền và cô lập tài khoản | P0 |
+| [NFR-04](#nfr-04) | An toàn dữ liệu đầu vào và nguồn ngoài | P0 |
+| [NFR-05](#nfr-05) | Bảo mật cấu hình, truyền tải và quyền riêng tư | P0 |
+| [NFR-06](#nfr-06) | Phục hồi khi AI hoặc mạng lỗi | P1 |
+| [NFR-07](#nfr-07) | Toàn vẹn dữ liệu và cập nhật đồng thời | P0 |
+| [NFR-08](#nfr-08) | Tính sẵn sàng và phát hiện sự cố | P1 |
+| [NFR-09](#nfr-09) | Sao lưu và khôi phục dữ liệu | P1 |
+| [NFR-10](#nfr-10) | Khả dụng và tiếp cận giao diện | P1 |
+| [NFR-11](#nfr-11) | Tương thích trình duyệt và ôn ngoại tuyến | P1 |
+| [NFR-12](#nfr-12) | Bảo trì và triển khai tái lập | P1 |
+| [NFR-13](#nfr-13) | Quan sát và chẩn đoán lỗi | P1 |
+| [NFR-14](#nfr-14) | Chất lượng và an toàn đầu ra AI | P1 |
 
 <a id="nfr-01"></a>
 
-## NFR-01: Hiệu năng phản hồi
+## NFR-01 Hiệu năng phản hồi
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** API CRUD, frontend, EF Core.
+Đo các trang và thao tác MVC trên môi trường kiểm thử. Bản MVC có kịch bản tải cho người tham gia bài bằng mã theo luồng riêng. [Kịch bản tải vào bài](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tools/loadtest/hoc-vien-khach.js) · [Web Vitals](https://web.dev/articles/vitals)
 
-**Hiện trạng:** API đọc toàn bộ danh sách thẻ/công việc; chưa có báo cáo tải hoặc phân trang.
+- Với 20 người dùng ảo (VU), p95 đọc ≤ 500 ms, p95 ghi ≤ 800 ms và lỗi ngoài dự kiến ≤ 1%. Khởi động tải 2 phút rồi đo ổn định 10 phút.
+- Trang chủ sau đăng nhập hướng tới p75 LCP ≤ 2,5 giây, CLS ≤ 0,1 và p75 INP ≤ 200 ms. Đo trên cấu hình máy tính và điện thoại đã ghi, gồm tối thiểu 30 tương tác cho mỗi cấu hình.
 
-**Tiêu chí đạt:**
-
-- Ở hồ sơ tải chuẩn 20 VU: p95 GET ≤ 500 ms, p95 thao tác ghi ≤ 800 ms, tỷ lệ lỗi ngoài dự kiến ≤ 1%.
-- Trang chủ đã đăng nhập: LCP ≤ 2,5 s, CLS ≤ 0,1; p75 INP ≤ 200 ms trên tối thiểu 30 tương tác cho mỗi cấu hình kiểm thử (đo lab, chưa phải số liệu người dùng thực).
-
-**Cách kiểm thử:**
-
-1. Chạy tải chuẩn 10 phút sau warm-up 2 phút; báo cáo riêng theo endpoint và đọc/ghi.
-2. Đo 5 lần tải trang trên desktop và mobile, ghi cấu hình mạng/CPU; đánh giá p75 LCP/CLS và tương tác INP bằng công cụ đo phù hợp.
-
-**Bằng chứng:** Báo cáo tải JSON/HTML, trace trình duyệt, p50/p95/p99, số request và tỷ lệ lỗi.
-
-**Nguồn mã:** [frontend/api.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/api.js), [backend/MindSprint.Api/Controllers/FlashcardsController.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Controllers/FlashcardsController.cs), [backend/MindSprint.Api/Controllers/TasksController.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Controllers/TasksController.cs).
-
-**Phụ thuộc kiểm thử:** Không có.
+Lưu cấu hình, p50/p95/p99 theo action, tỷ lệ lỗi và trace trình duyệt. Chỉ tiêu cần đo lại trên bản MVC.
 
 <a id="nfr-02"></a>
 
-## NFR-02: Khả năng chịu tải và giới hạn tài nguyên
+## NFR-02 Chịu tải và giới hạn tài nguyên
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** Kestrel, PostgreSQL, GeminiAvailability, URL renderer.
+Đo tải đọc/ghi, số kết nối SQL Server và giới hạn thực tế của truy cập tài khoản, vào bài, nhập nguồn và AI. Chính sách vào tài khoản và tham gia bằng mã có xử lý người dùng dùng chung mạng. [AccountRateLimits](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AccountRateLimits.cs) · [JoinCodeGuardService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/JoinCodeGuardService.cs) · [GeminiClient](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/GeminiClient.cs)
 
-**Hiện trạng:** Gemini giới hạn đồng thời mặc định 2 mỗi tiến trình; renderer 2 phiên. Chưa có giới hạn phân tán hoặc kết quả kiểm thử dung lượng.
+- Tăng từ 20 lên 50 VU trong 2 phút, giữ 50 VU 10 phút. p95 đọc ≤ 1 giây, p95 ghi ≤ 1,5 giây, lỗi ngoài dự kiến ≤ 1% và tiến trình hoạt động ổn định.
+- Sau 5 phút nghỉ, bộ nhớ ≤ 120% mốc sau khởi động tải. Lặp 3 chu kỳ để phát hiện tăng bộ nhớ liên tục.
+- Thử giới hạn, từ chối có thông báo và phục hồi sau khi giảm tải. Đo riêng lượt nộp gần đồng thời của một lớp và các lời gọi Gemini theo cấu hình thực tế.
 
-**Tiêu chí đạt:**
-
-- Tăng tải từ 20 lên 50 VU trong 2 phút, giữ 50 VU 10 phút: p95 GET ≤ 1 s, p95 ghi ≤ 1,5 s; lỗi ngoài dự kiến ≤ 1%; tiến trình không crash/OOM.
-- Với cấu hình MaxConcurrentRequests=2, số HTTP Gemini đang chạy ≤ 2; renderer ≤ 2 phiên; hủy request giải phóng slot.
-- Sau tải và idle 5 phút, bộ nhớ tiến trình không vượt 120% baseline sau warm-up, không tăng liên tục qua 3 chu kỳ tải; ghi rõ RAM/CPU máy.
-
-**Cách kiểm thử:**
-
-1. Dùng cùng dữ liệu và hỗn hợp request như NFR-01; đo CPU/RAM/connection pool.
-2. Dùng provider và trang nguồn giả lập có bộ đếm concurrency; gửi 10 request, hủy một phần rồi kiểm tra request mới chạy được.
-
-**Bằng chứng:** Biểu đồ tài nguyên, bộ đếm concurrency, lỗi/timeout, cấu hình test.
-
-**Nguồn mã:** [backend/MindSprint.Api/Services/GeminiAvailability.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/GeminiAvailability.cs), [backend/MindSprint.Api/Services/NotebookPageRenderer.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/NotebookPageRenderer.cs).
-
-**Phụ thuộc kiểm thử:** NFR-01.
+Lưu số yêu cầu thành công, phản hồi giới hạn, biểu đồ CPU/RAM, kết nối SQL Server và cấu hình đã dùng. Cần báo cáo dung lượng cho môi trường đích.
 
 <a id="nfr-03"></a>
 
-## NFR-03: Xác thực, phân quyền và cô lập tài khoản
+## NFR-03 Xác thực, phân quyền và cô lập tài khoản
 
-**Ưu tiên:** P0. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** JWT, TokenService, GoogleSignInService, controllers gồm `/api/weak-areas`, phiên frontend.
+Bản MVC dùng ASP.NET Core Identity và phiên thiết bị. Máy chủ thực thi quyền tài khoản, chủ dữ liệu và vai trò trong từng lớp. [Cấu hình và middleware](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Program.cs) · [DeviceSessionService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/DeviceSessionService.cs) · [Kiểm thử hồ sơ cá nhân](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/HoSoCaNhanTests.cs)
 
-**Hiện trạng:** JWT kiểm tra issuer/audience/signature/lifetime; refresh rotation/revoke; lọc UserId/OwnerId. Token đang lưu localStorage.
+- Yêu cầu truy cập phù hợp với người dùng chưa đăng nhập, phiên hết hạn hoặc bị thu hồi. Đổi mật khẩu giữ phiên đang dùng sau khi cấp lại và thu hồi các phiên khác.
+- Thử đổi mã bộ học, sổ tay, nguồn, ghi chú, công việc, lớp, lượt làm hoặc tệp nộp giữa tài khoản A/B. Kiểm tra cả học viên, giảng viên chính, giảng viên phụ, khách và quản trị viên.
+- Yêu cầu ghi phải qua kiểm tra chống giả mạo yêu cầu và quyền nghiệp vụ. Luồng đăng nhập ngoài và các thao tác cần xác thực bổ sung phải từ chối chứng thực sai hoặc hết hạn.
 
-**Tiêu chí đạt:**
-
-- Mọi API dữ liệu cá nhân từ chối JWT thiếu/sai chữ ký/sai issuer/sai audience/hết hạn (401); token hết hạn được test ngoài khoảng ClockSkew đã cấu hình.
-- Tài khoản B không đọc/sửa/xóa tài nguyên A kể cả đổi ID/nested source/note ID; dữ liệu thẻ hệ thống chỉ được đọc theo thiết kế.
-- Refresh token cũ sau rotation, hết hạn hoặc bị revoke không cấp phiên mới; Google nonce giả/hết hạn và liên kết thiếu mật khẩu bị từ chối.
-- Đổi tài khoản/đăng xuất xóa trạng thái hiển thị của phiên cũ và bỏ kết quả đến trễ; đăng xuất chỉ thu hồi refresh token, JWT đã cấp có thể còn hợp lệ đến hết hạn cộng ClockSkew.
-
-**Cách kiểm thử:**
-
-1. Tạo A/B riêng; chạy ma trận endpoint CRUD, review, study, notebook, tutor, `/api/weak-areas` (GET/analyze) và nested resources.
-2. Kiểm tra rotation/revoke tuần tự và 2 request refresh đồng thời; nếu cùng token cấp hai phiên mới thì ghi lỗi, không coi single-flight trong một tab là bảo đảm server.
-3. Chạy các ca Google giả lập và chuyển tài khoản khi API đang chờ.
-
-**Bằng chứng:** Ma trận endpoint/status, response đã che token, test session và ảnh chuyển tài khoản.
-
-**Nguồn mã:** [backend/MindSprint.Api/Services/TokenService.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/TokenService.cs), [backend/MindSprint.Api/Services/GoogleSignInService.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/GoogleSignInService.cs), [frontend/auth.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/auth.js), [frontend/api.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/api.js).
-
-**Phụ thuộc kiểm thử:** Không có.
+Lưu ma trận vai trò và kết quả cho cả trang MVC lẫn lời gọi trả JSON. Kiểm thử hồi quy hồ sơ và phiên đã có trong xUnit. Nghiệm thu Google và Microsoft thật dùng cấu hình thử riêng.
 
 <a id="nfr-04"></a>
 
-## NFR-04: An toàn dữ liệu đầu vào và nguồn ngoài
+## NFR-04 An toàn dữ liệu đầu vào và nguồn ngoài
 
-**Ưu tiên:** P0. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** NotebookUrlReader/Importer/Renderer, upload, text-renderer, validation API.
+Giới hạn nhập liệu được áp dụng ở biểu mẫu và máy chủ. Đường dẫn nguồn được kiểm lại khi tải và chuyển hướng, với giới hạn kích thước và thời gian. [NotebookUrlReader](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookUrlReader.cs) · [NotebookService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookService.cs) · [AiGenerateService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AiGenerateService.cs) · [Hiển thị văn bản](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/text-renderer.js)
 
-**Hiện trạng:** URL có kiểm tra DNS/socket/redirect và giới hạn tải; upload hỗ trợ PDF/TXT/MD/CSV. Giới hạn của URL importer khác upload trực tiếp.
+- URL nguồn chỉ chấp nhận HTTP(S) công khai. Thử các địa chỉ nội bộ, đích chuyển hướng bị cấm và nội dung vượt giới hạn trên nguồn thử do nhóm kiểm soát.
+- Thử biên 20 nguồn/sổ, tệp 10 MiB và 200.000 ký tự/nguồn. Tệp rỗng, hỏng hoặc sai định dạng được báo. Mã nguồn cắt văn bản vượt giới hạn, vì vậy ca nghiệm thu cần kiểm tra người dùng có nhận thông báo rút gọn.
+- Nội dung nguồn, tệp, tiêu đề, ghi chú và đầu ra AI phải được hiển thị an toàn. Kiểm tra văn bản, liên kết và Markdown/KaTeX với dữ liệu thử.
 
-**Tiêu chí đạt:**
-
-- Chặn SSRF tới loopback/private/link-local/metadata, IPv4/IPv6, redirect sang mạng riêng và DNS rebinding; không truyền token/cookie tới nguồn.
-- Payload XSS từ tiêu đề, task, thẻ, Markdown/LaTeX và nội dung AI không chạy script hoặc event handler; URL javascript: bị chặn khi render link.
-- File rỗng/sai loại/vượt 10 MiB, URL quá giới hạn và dữ liệu task sai trả 4xx có thông báo; không ghi nguồn/task không hợp lệ và không crash.
-- Kiểm tra 19/20/21 nguồn, 200.000/200.001 ký tự và biên multipart; việc cắt văn bản phải được hiển thị rõ cho người dùng. Hiện Store cắt 200.001 ký tự âm thầm nên cần ghi failure nếu chưa sửa.
-
-**Cách kiểm thử:**
-
-1. Dùng máy chủ nguồn kiểm thử do nhóm kiểm soát; kiểm tra từng redirect và đích kết nối.
-2. Chạy bộ payload XSS/URL/file/ZIP/XML lỗi và các biên kích thước; đối chiếu trạng thái DB trước/sau.
-
-**Bằng chứng:** Danh sách payload đã che dữ liệu nhạy cảm, log kết nối đích, ảnh UI và kết quả DB.
-
-**Nguồn mã:** [backend/URL_IMPORT.md](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/URL_IMPORT.md), [backend/MindSprint.Api/Services/NotebookUrlReader.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/NotebookUrlReader.cs), [backend/MindSprint.Api/Controllers/NotebooksController.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Controllers/NotebooksController.cs), [frontend/text-renderer.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/text-renderer.js).
-
-**Phụ thuộc kiểm thử:** Không có.
+Đối chiếu quyền và dữ liệu trước/sau ca bị từ chối. Dùng giới hạn riêng của từng luồng tải lên, vì tệp đề, ảnh đại diện và nguồn sổ tay có chính sách riêng.
 
 <a id="nfr-05"></a>
 
-## NFR-05: Bảo mật cấu hình, truyền tải và quyền riêng tư
+## NFR-05 Bảo mật cấu hình, truyền tải và quyền riêng tư
 
-**Ưu tiên:** P0. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** Vercel, Render, Program.cs, cấu hình và log.
+Bản triển khai phục vụ qua HTTPS. Cấu hình máy chủ và volume App_Data giữ bí mật, khóa Data Protection và dữ liệu ngoài cơ sở dữ liệu. Người dùng nhập key Gemini của mình, được mã hóa ở máy chủ. [DeploymentSecurity](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/DeploymentSecurity.cs) · [UserApiKeyService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/UserApiKeyService.cs) · [Trang quyền riêng tư](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Views/Home/Privacy.cshtml) · [Hướng dẫn triển khai](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/TRIEN_KHAI_SERVER.md)
 
-**Hiện trạng:** main có CORS allowlist, kiểm tra JWT key, Swagger chỉ Development. Seed demo tắt Production nhưng endpoint /api/auth/demo vẫn có thể tạo tài khoản.
+- Kiểm tra HTTPS, HSTS, cookie xác thực bảo mật và cấu hình reverse proxy trong môi trường triển khai. Kiểm tra nút đăng nhập demo một chạm chỉ khả dụng đúng điều kiện Development và truy cập tại máy.
+- Quét cấu hình, log, ảnh Docker, thư mục công khai và phản hồi để xác nhận bí mật chỉ nằm trong nơi được phép. Kiểm tra trang Tài khoản chỉ hiện phần key được che và trạng thái phù hợp.
+- Đối chiếu trang quyền riêng tư với dữ liệu gửi cho Gemini. Dùng tài khoản và tài liệu thử để xác nhận phạm vi nguồn, câu hỏi và dữ liệu tài khoản khi gọi dịch vụ.
 
-**Tiêu chí đạt:**
-
-- Bản staging/production dùng HTTPS frontend/API, không mixed content; origin hợp lệ có CORS header, origin lạ không có Access-Control-Allow-Origin (không yêu cầu CORS tự trả 403).
-- Không có API key, JWT key, password hoặc chuỗi kết nối chứa mật khẩu trong frontend/dist, commit mới, response hay log; phát hiện secret lịch sử phải ghi remediation riêng.
-- Production không mở Swagger và không cấp tài khoản demo có mật khẩu cố định qua endpoint; cấu hình JWT key hoặc allowlist thiếu phải fail startup rõ ràng.
-- Mô tả cho người dùng nội dung tài liệu/câu hỏi gửi sang Gemini; không đưa JWT, refresh token hoặc dữ liệu của tài khoản khác vào prompt.
-
-**Cách kiểm thử:**
-
-1. Build với cấu hình giả lập và kiểm tra artifact; kiểm tra HTTPS/CORS ở public staging với origin đúng/sai.
-2. Gọi /api/auth/demo trong môi trường Production riêng; kiểm tra log và body gửi provider giả lập.
-3. Kiểm tra giao diện mô tả luồng dữ liệu AI; không dùng tài liệu cá nhân thật cho bài test.
-
-**Bằng chứng:** Network HAR đã che bí mật, kiểm tra artifact/log, cấu hình đã ẩn giá trị, ảnh thông báo AI.
-
-**Nguồn mã:** [backend/MindSprint.Api/Program.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Program.cs), [backend/MindSprint.Api/Controllers/AuthController.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Controllers/AuthController.cs), [frontend/build.mjs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/build.mjs), [CI-CD-SETUP.md](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/CI-CD-SETUP.md).
-
-**Phụ thuộc kiểm thử:** Không có.
+Lưu ảnh giao diện và cấu hình mẫu đã che giá trị cùng kết quả kiểm tra trình duyệt. Ghi phiên bản chính sách đã hiển thị tại thời điểm đo.
 
 <a id="nfr-06"></a>
 
-## NFR-06: Khả năng phục hồi khi AI và mạng lỗi
+## NFR-06 Phục hồi khi AI hoặc mạng lỗi
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** GeminiService, GeminiAvailability, API client, UI.
+Hỏi đáp có trích dẫn dùng ngân sách 30 giây. Thời gian chờ HTTP của tác vụ Gemini dài là 120 giây cho mỗi yêu cầu gửi nhà cung cấp. Model dự phòng lấy theo cấu hình. [GeminiClient](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/GeminiClient.cs) · [AiGenerateService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AiGenerateService.cs) · [Hàng đợi ôn thẻ](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/offline-cards.js)
 
-**Hiện trạng:** Gemini retry/fallback/cooldown, ngân sách timeout/hủy request; lỗi có code. Chưa xác nhận mọi luồng UI khi mất mạng.
+- Giả lập hết lượt, lỗi nhà cung cấp, timeout và đầu ra sai. Ứng dụng phải báo lỗi có thể hiểu được. Việc thử model dự phòng theo các mã lỗi và cấu hình đang áp dụng.
+- Khi Gemini lỗi hoặc thiếu key, kiểm tra các chức năng học tập thông thường vẫn hoạt động. Luồng tạo thẻ dự phòng phải thể hiện kết quả được tạo bằng quy tắc.
+- Gián đoạn mạng cần được hiển thị đúng trạng thái ghi. Với ôn thẻ được hỗ trợ, kiểm tra gửi bù, mất phản hồi sau khi lưu và việc thử lại khi phiên còn hoặc hết hiệu lực.
 
-**Tiêu chí đạt:**
-
-- Provider giả lập 429/500/503/404/401/timeout/JSON lỗi tạo lỗi API có kiểm soát; 429 giữ phiên và cung cấp thời gian thử lại; fallback chỉ theo cấu hình.
-- Mỗi lần gọi GeminiService bị giới hạn bởi TotalTimeoutSeconds (mặc định 150 s, test cho phép sai số 5 s) gồm chờ slot/retry; hủy client ngừng công việc và giải phóng slot.
-- API CRUD vẫn dùng được khi Gemini lỗi; form/nội dung đã nhập được giữ để thử lại; không báo lưu thành công khi ghi DB thất bại.
-- Ca mất response sau khi server đã ghi phải được phát hiện: retry không được âm thầm tạo bản ghi trùng. Chưa có idempotency contract chung nên đây là ca cần kiểm chứng.
-
-**Cách kiểm thử:**
-
-1. Chạy harness provider giả lập; ghi số lần gọi, model, Retry-After và thời gian.
-2. Giả lập offline, mất kết nối và 429 trong trình duyệt; kiểm tra giữ form, session và dữ liệu sau reconnect.
-3. Với tutor nhiều lượt provider, đo từng CallAsync và tổng endpoint riêng; không suy diễn 150 s là deadline chung của cả endpoint.
-
-**Bằng chứng:** Timeline request, số retry/fallback, test UI và đối chiếu dữ liệu sau lỗi.
-
-**Nguồn mã:** [backend/MindSprint.Api/Services/GeminiService.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/GeminiService.cs), [tests/GeminiReliability/Program.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/tests/GeminiReliability/Program.cs), [frontend/api.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/api.js), [frontend/js/kanban.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/js/kanban.js).
-
-**Phụ thuộc kiểm thử:** Không có.
+Lưu số lần gọi, thời gian từng lời gọi và tổng thao tác, thông báo lỗi và dữ liệu sau kết nối lại.
 
 <a id="nfr-07"></a>
 
-## NFR-07: Toàn vẹn dữ liệu và cập nhật đồng thời
+## NFR-07 Toàn vẹn dữ liệu và cập nhật đồng thời
 
-**Ưu tiên:** P0. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** EF Core, PostgreSQL, Flashcards/Tasks/Study controllers.
+Dùng SQL Server thật trong kiểm thử để đối chiếu ràng buộc, giao dịch và khóa của bản MVC. Ngày học tính theo UTC+7. [AttemptService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AttemptService.cs) · [ProfileService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/ProfileService.cs) · [StudyPlanService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/StudyPlanService.cs) · [Kiểm thử đồng thời](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/Tang2ConcurrencyTests.cs)
 
-**Hiện trạng:** Có unique indexes cho progress/ngày học/cache notebook/điểm yếu và Version của thẻ; kiểm tra Version là optional, chưa cấu hình EF concurrency token. Kanban sắp vị trí trong SaveChanges nhưng chưa bảo đảm giữa request đồng thời.
+- Gửi lặp cùng mã yêu cầu trả lời quiz và cho nhiều lượt ghi đồng thời. Kiểm tra chỉ có một kết quả cho yêu cầu trùng, lượt đã kết thúc giữ nguyên kết quả và điểm công bố phản ánh trạng thái cuối.
+- Đổi tên đồng thời phải áp được giới hạn 7 ngày. Khi di chuyển công việc, ghi tiến độ thẻ hoặc thay đổi lớp đồng thời, kiểm tra số bản ghi, thứ tự và dữ liệu đã xác nhận.
+- Thử các hoạt động quanh 23:59 và 00:00 giờ Việt Nam. Ngày học và chuỗi phải phản ánh đúng mốc địa phương.
 
-**Tiêu chí đạt:**
-
-- Hai client sửa thẻ cùng Version: chỉ một cập nhật thắng; bản còn lại nhận 409 và không ghi đè âm thầm. Test cả request cùng thời điểm và request thiếu Version.
-- Hai thao tác move/create/delete Kanban đồng thời không mất task hoặc để Position trùng/hổng sau khi hoàn tất; mỗi cột có thứ tự 0..n-1.
-- Review/ngày học lặp hoặc đồng thời không tạo hàng trùng theo unique key, không mất dữ liệu đã xác nhận; lỗi ghi một phần được rollback.
-- Phân tích đồng thời không tạo trùng `WeakAreas` theo UserId/Category/Topic; cache tạo nội dung không trùng theo NotebookId/Type/RequestHash/SourcesHash và không được dùng chéo notebook.
-- Ngày học/streak giữ đúng ngày Asia/Saigon qua biên 23:59/00:00 và restart; UTC timestamp không được dùng thay ngày học địa phương.
-
-**Cách kiểm thử:**
-
-1. Dùng barrier gửi request đồng thời tới PostgreSQL thật, tối thiểu 20 vòng mỗi ca; không thay bằng SQLite/in-memory.
-2. Đọc DB/GET sau mỗi vòng, kiểm tra version/count/order/foreign key, unique key cache/điểm yếu và dấu mốc thời gian.
-
-**Bằng chứng:** Timeline request/response, truy vấn invariants đã che dữ liệu, kết quả race test.
-
-**Nguồn mã:** [backend/MindSprint.Api/Controllers/FlashcardsController.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Controllers/FlashcardsController.cs), [backend/MindSprint.Api/Controllers/TasksController.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Controllers/TasksController.cs), [backend/MindSprint.Api/Controllers/StudyStatsController.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Controllers/StudyStatsController.cs), [backend/MindSprint.Api/Data/AppDbContext.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Data/AppDbContext.cs).
-
-**Phụ thuộc kiểm thử:** NFR-03.
+Chạy các kịch bản race bằng dữ liệu thử và đọc lại SQL Server. Ghi bất biến, kết quả từng vòng và hành vi được đảm bảo riêng cho từng thao tác.
 
 <a id="nfr-08"></a>
 
-## NFR-08: Tính sẵn sàng và phát hiện trạng thái dịch vụ
+## NFR-08 Tính sẵn sàng và phát hiện sự cố
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** API health, PostgreSQL, monitor staging.
+Ứng dụng có /healthz cho trạng thái tiến trình và /readyz cho khả năng kết nối SQL Server. [Cấu hình và middleware](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Program.cs) · [Hướng dẫn triển khai](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/TRIEN_KHAI_SERVER.md)
 
-**Hiện trạng:** /healthz chỉ trả status=ok; chưa kiểm tra DB, chưa có readiness và SLO monitor được kiểm chứng.
+- Khi tiến trình chạy và SQL Server truy cập được, hai endpoint trả 200. Khi chỉ ngắt SQL Server, /readyz trả 503, /healthz vẫn phản hồi nếu tiến trình sống. Probe xác nhận khi cơ sở dữ liệu phục hồi.
+- Mục tiêu trên staging là ≥ 99% probe CRUD hợp lệ thành công trong 24 giờ, lấy mẫu mỗi phút và timeout 5 giây. Monitor phát hiện sự cố trong tối đa 5 phút.
 
-**Tiêu chí đạt:**
-
-- Trong cửa sổ quan sát staging 24 giờ, probe mỗi phút: tỷ lệ request CRUD hợp lệ thành công ≥ 99%; timeout mỗi probe 5 s, tính cả cold start/maintenance trong mẫu.
-- Liveness còn thành công khi tiến trình sống; readiness thất bại (503) khi DB không truy cập được; /healthz hiện tại chỉ là liveness, cần ghi failure nếu chưa có readiness.
-- Monitor phát hiện API không khả dụng sau tối đa 5 phút và có sự kiện/cảnh báo kiểm thử; không tiết lộ cấu hình qua health response.
-
-**Cách kiểm thử:**
-
-1. Chạy monitor có authentication cho CRUD bằng tài khoản test; lưu mẫu lỗi/thành công và khoảng thời gian.
-2. Tắt DB hoặc chặn kết nối trong staging, sau đó khôi phục; đo readiness, liveness và thời gian phát hiện.
-
-**Bằng chứng:** CSV probe, tỷ lệ thành công, sự kiện cảnh báo và lịch fault injection.
-
-**Nguồn mã:** [backend/MindSprint.Api/Program.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Program.cs), [render.yaml](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/render.yaml).
-
-**Phụ thuộc kiểm thử:** NFR-12.
+Dùng môi trường thử, lưu kết quả probe, thời điểm ngắt và khôi phục cùng bằng chứng cảnh báo. Hai endpoint hiện có là cơ sở kiểm thử, tỷ lệ sẵn sàng cần đo riêng.
 
 <a id="nfr-09"></a>
 
-## NFR-09: Sao lưu và khôi phục dữ liệu
+## NFR-09 Sao lưu và khôi phục dữ liệu
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** PostgreSQL và quy trình vận hành.
+Sao lưu SQL Server và volume App_Data theo cùng phiên bản ứng dụng. Kiểm tra dữ liệu học, đề và bài nộp, ảnh đại diện cùng khả năng dùng lại khóa Data Protection sau phục hồi. [Hướng dẫn triển khai](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/TRIEN_KHAI_SERVER.md) · [Cấu hình volume](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/deploy/docker-compose.yml)
 
-**Hiện trạng:** Chưa có runbook backup/restore hoặc bằng chứng khôi phục. Bản cloud demo không mặc nhiên đáp ứng mục tiêu lưu trữ lâu dài.
+- Mục tiêu RPO ≤ 24 giờ, RTO ≤ 60 phút và lưu ít nhất 7 bản sao theo ngày, có ít nhất một bản ngoài máy chủ chạy app.
+- Khôi phục bản sao SQL Server và volume vào môi trường riêng. Đăng nhập và đối chiếu lớp, bộ học, sổ tay, bài nộp và điểm. Kiểm chứng hành vi mở dữ liệu được mã hóa sau khi phục hồi khóa.
 
-**Tiêu chí đạt:**
-
-- Mục tiêu RPO ≤ 24 giờ và RTO ≤ 60 phút cho dữ liệu server; xác nhận lịch backup, quyền truy cập và lưu giữ tối thiểu 7 bản ngày.
-- Restore bản backup vào PostgreSQL cô lập thành công; số hàng và checksum logic của thẻ/task/notebook/source/note/study khớp snapshot.
-- Dữ liệu chỉ ở localStorage chưa sync không thuộc backup server; tài liệu bàn giao nêu rõ giới hạn này, không tuyên bố đã phục hồi dữ liệu đó.
-
-**Cách kiểm thử:**
-
-1. Tạo dữ liệu test có mốc thời gian/checksum; tạo backup và kiểm tra vị trí, quyền, chu kỳ lưu.
-2. Xóa dữ liệu chỉ trong DB test hoặc dùng DB mới, restore, chạy smoke test đăng nhập/đọc dữ liệu và đo RPO/RTO.
-
-**Bằng chứng:** Runbook, lịch backup, log restore đã ẩn bí mật, checksum/count và thời gian khôi phục.
-
-**Nguồn mã:** [CI-CD-SETUP.md](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/CI-CD-SETUP.md), [backend/MindSprint.Api/Data/AppDbContext.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Data/AppDbContext.cs).
-
-**Phụ thuộc kiểm thử:** NFR-12.
+Lưu lịch, quyền truy cập, kết quả đối chiếu và thời gian khôi phục. Hướng dẫn có lệnh backup/restore. RPO và RTO cần diễn tập trên môi trường đích.
 
 <a id="nfr-10"></a>
 
-## NFR-10: Khả dụng và tiếp cận giao diện
+## NFR-10 Khả dụng và tiếp cận giao diện
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** Giao diện đăng nhập, thư viện, Kanban, notebook, dialogs.
+Kiểm thử cả giao diện sáng/tối trên máy tính và điện thoại, gồm đăng nhập, thư viện, lớp học, làm bài, Kanban và Sổ tay. [Giao diện MVC](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Views/Shared/_Layout.cshtml) · [Tài liệu đối chiếu giao diện](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/GIAO_DIEN_NHOM.md) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
-**Hiện trạng:** Có điều khiển Kanban bằng bàn phím, trạng thái aria-live và validation inline; chưa có đánh giá toàn bộ các luồng.
+- Ở khổ 360/390/768/1440 px, thao tác chính đọc và bấm được. Các bảng rộng có vùng cuộn phù hợp.
+- Hoàn thành luồng chính bằng bàn phím với focus nhìn thấy. Hộp thoại có đường thoát, nhãn và thông báo lỗi gắn đúng trường. Kiểm tra phóng to 200% và trình đọc màn hình.
+- Áp dụng các tiêu chí WCAG 2.2 AA liên quan, gồm tương phản ≥ 4,5:1 cho chữ thường và ≥ 3:1 cho chữ lớn.
 
-**Tiêu chí đạt:**
-
-- Ở 360/390/768/1440 px, đăng nhập, tạo thẻ/task/nguồn và chat không bị che thao tác; bảng rộng có vùng cuộn riêng, trang không tràn ngang ngoài chủ đích.
-- Các luồng chính hoàn thành bằng bàn phím: focus nhìn thấy, dialog không kẹt focus, Escape/đóng hợp lý; lỗi liên kết đúng input và loading/error được thông báo.
-- Theo các tiêu chí WCAG 2.2 AA áp dụng cho luồng kiểm thử: tương phản chữ thường ≥ 4,5:1, chữ lớn ≥ 3:1, dùng được khi zoom 200%; kiểm thử tự động không còn lỗi serious/critical và có kiểm tra thủ công.
-
-**Cách kiểm thử:**
-
-1. Chạy luồng bằng Tab/Shift+Tab/Enter/Space, kiểm tra dialog và reorder Kanban không dùng chuột.
-2. Kiểm tra responsive/zoom/contrast bằng công cụ browser và NVDA hoặc VoiceOver trên tối thiểu một cấu hình.
-
-**Bằng chứng:** Ảnh viewport/zoom, báo cáo accessibility, checklist bàn phím và screen reader.
-
-**Nguồn mã:** [frontend/index.html](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/index.html), [frontend/dialogs.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/dialogs.js), [frontend/js/kanban.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/js/kanban.js), [frontend/style.css](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/style.css).
-
-**Phụ thuộc kiểm thử:** Không có.
+Lưu ảnh ở các khổ màn hình, kết quả đo sáng/tối, báo cáo kiểm tra và kịch bản bàn phím. Mức đạt được đánh giá theo các luồng đã thử.
 
 <a id="nfr-11"></a>
 
-## NFR-11: Tương thích trình duyệt và chế độ offline
+## NFR-11 Tương thích trình duyệt và ôn ngoại tuyến
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** Service worker, localStorage, account-scoped state.
+Service worker lưu đệm tài nguyên tĩnh công khai và trang báo ngoại tuyến. Hàng đợi đánh giá thẻ gắn với tài khoản đang ôn. [Service worker](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/sw.js) · [Hàng đợi ôn thẻ](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/wwwroot/js/offline-cards.js) · [Kiểm thử ôn ngoại tuyến](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/OnTheKhiMatMangTests.cs)
 
-**Hiện trạng:** PWA cache app, API luôn gọi mạng; thư viện/lịch có lưu cục bộ và queue, Kanban/notebook online. Asset CDN ảnh hưởng lần cài cache đầu.
+- Ghi phiên bản Chrome, Edge, Firefox và Safari iOS đã thử. Chạy cùng kịch bản đăng nhập, học, làm bài, Kanban, Sổ tay và cài PWA trên trình duyệt hỗ trợ.
+- Ngắt mạng giữa lượt ôn thẻ đã mở và ở trang mới. Kiểm tra trạng thái chờ gửi, hạn bài, gửi bù đúng tài khoản, tải lại và đổi tài khoản. Trang cá nhân được lấy từ máy chủ trong điều kiện online.
+- Kiểm tra cập nhật tài nguyên từ phiên bản cũ, nội dung mất mạng dễ hiểu, và khả năng tiếp tục nhập bằng bàn phím khi trình duyệt thiếu nhận giọng nói.
 
-**Tiêu chí đạt:**
-
-- Đăng nhập/thẻ/Kanban/notebook chạy trên Chrome, Edge, Firefox desktop và Safari iOS; ghi phiên bản cụ thể tại thời điểm kiểm thử, không có exception JavaScript chưa xử lý.
-- Sau một lần tải online và cài service worker thành công, app shell và các chức năng học cục bộ đã cache mở offline; notebook/AI/ghi Kanban báo cần mạng rõ ràng.
-- Queue hỗ trợ offline replay đúng tài khoản khi nối mạng; đổi A→B không hiển thị/replay dữ liệu A; update service worker không để trộn asset làm hỏng trang.
-- Lần mở đầu offline hoặc CDN cài cache thất bại có thông báo/giới hạn được ghi rõ; không hứa mọi tính năng dùng offline.
-
-**Cách kiểm thử:**
-
-1. Chạy cùng smoke flow trên các trình duyệt trong ma trận; Safari thực hoặc thiết bị cloud phù hợp, không dùng Chromium giả lập thay Safari.
-2. Kiểm tra offline sau cache, mạng chập chờn, reload, đổi tài khoản và update cache từ phiên bản cũ.
-
-**Bằng chứng:** Ma trận browser/version/device, ảnh offline, trạng thái cache/queue và số request replay.
-
-**Nguồn mã:** [frontend/sw.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/sw.js), [frontend/script.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/script.js), [frontend/manifest.json](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/manifest.json), [frontend/api.js](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/api.js).
-
-**Phụ thuộc kiểm thử:** NFR-03.
+Lưu ma trận trình duyệt/thiết bị, ảnh lúc mất mạng và kết quả sau khi nhận lại kết nối. Các khả năng phụ thuộc trình duyệt cần thử riêng.
 
 <a id="nfr-12"></a>
 
-## NFR-12: Khả năng bảo trì và triển khai tái lập
+## NFR-12 Bảo trì và triển khai tái lập
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** GitHub Actions, .NET build, frontend build, Docker, EF migrations.
+Một project ASP.NET Core MVC .NET 10 phục vụ Razor, tệp tĩnh và SignalR. Migration EF Core chạy trên SQL Server. CI build, chạy xUnit và dựng ảnh Docker. [Workflow CI](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/.github/workflows/ci.yml) · [Dockerfile](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/Dockerfile) · [Hướng dẫn triển khai](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/TRIEN_KHAI_SERVER.md) · [CI của main](https://github.com/tungtungsahul/MindSprint-AI-D-n/actions/runs/45703769120)
 
-**Hiện trạng:** CI build backend/frontend, backend deploy Render khi main có secrets; Vercel riêng. Chưa có job chạy các harness trong CI; Docker chưa cài Chromium cho URL JS fallback.
+- Từ checkout sạch, khôi phục công cụ, build solution và chạy bộ test với SQL Server riêng. Dựng được ảnh Linux và chạy efbundle với cấu hình test.
+- Kiểm tra migration trên DB rỗng và nâng cấp bản SQL Server MVC trước đó, gồm cột đổi tên hiển thị. Chạy smoke test đăng nhập, thư viện, lớp và sổ tay sau cập nhật.
+- Quy trình cập nhật máy chủ ghi commit/ảnh, bản sao trước migration và phương án khôi phục tương thích với schema. Triển khai qua Docker Compose theo hướng dẫn vận hành.
 
-**Tiêu chí đạt:**
-
-- Từ checkout sạch trên CI/Linux: dotnet build Release và npm run build thành công; cấu hình API_BASE được nhúng đúng, không chứa secret.
-- Migration PostgreSQL chạy được trên DB rỗng và nâng cấp DB baseline; restart không seed trùng; image startup bind PORT và /healthz trả 200.
-- Bộ hồi quy bắt buộc của API/session/Kanban/URL/tutor chạy pass và được ghi lại, gồm test với PostgreSQL cho ngữ nghĩa provider.
-- Quy trình deploy/rollback chỉ rõ phiên bản và backup trước migration; rollback code không giả định schema được tự hạ cấp. URL JS fallback được kiểm tra trong image nếu được công bố là hỗ trợ.
-
-**Cách kiểm thử:**
-
-1. Chạy build/harness từ checkout sạch; build image và khởi động với PostgreSQL test.
-2. Deploy staging, smoke test, restart và quay về image trước bằng quy trình có kiểm tra tương thích schema.
-
-**Bằng chứng:** Link CI, build logs, image/commit ID, migration/smoke/rollback report.
-
-**Nguồn mã:** [.github/workflows/ci-cd.yml](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/.github/workflows/ci-cd.yml), [frontend/build.mjs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/frontend/build.mjs), [backend/MindSprint.Api/Dockerfile](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Dockerfile), [backend/MindSprint.Api/Migrations/20261006104859_InitialCreate_PostgreSQL.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Migrations/20261006104859_InitialCreate_PostgreSQL.cs).
-
-**Phụ thuộc kiểm thử:** Không có.
+CI của commit be7352f đã chạy thành công job test và job docker. Nghiệm thu triển khai cần kết quả smoke và khôi phục ở đúng máy đích.
 
 <a id="nfr-13"></a>
 
-## NFR-13: Khả năng quan sát và chẩn đoán lỗi
+## NFR-13 Quan sát và chẩn đoán lỗi
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** API logging, correlation, đo lỗi/thời gian/provider.
+Serilog ghi method, đường dẫn, mã trạng thái và thời lượng. Nhật ký hoạt động hỗ trợ tra thao tác quản trị. Trang lỗi hiển thị mã tra cứu khi thích hợp. [Cấu hình và middleware](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Program.cs) · [SystemLogging](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/SystemLogging.cs) · [ErrorPage](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/ErrorPage.cs) · [AuditLog](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/AuditLog.cs)
 
-**Hiện trạng:** Có Console auth logging và warning Gemini; chưa thấy correlation xuyên suốt/metrics endpoint và dashboard.
+- Đối chiếu yêu cầu thành công, lỗi 403/404 và lỗi 5xx trong môi trường thử. Log phải đủ tìm thao tác và nguyên nhân. Mục tiêu truy vết ca 5xx từ bằng chứng là ≤ 10 phút.
+- Kiểm tra log theo tuyến và mã lỗi, số lần lỗi/timeout AI cùng dữ liệu đã che. Thử trường hợp dữ liệu nhạy cảm giả để phát hiện việc ghi giá trị vào log.
 
-**Tiêu chí đạt:**
-
-- Mỗi request có request/correlation ID, method/route, status, duration; ID phản hồi cho phép đối chiếu log của cùng request và lỗi dependency.
-- Log lỗi đủ xác định endpoint, loại lỗi và dependency nhưng không chứa password/JWT/key/nội dung tài liệu hoặc dữ liệu cá nhân trực tiếp.
-- Đo được request rate, error rate và latency theo route, cùng Gemini retry/quota/timeout; khi gây 5xx có thể xác định request và nguyên nhân trong 10 phút từ artifact.
-
-**Cách kiểm thử:**
-
-1. Tạo ba request success/validation error/provider failure, đối chiếu ID giữa response và log.
-2. Kiểm tra redaction bằng giá trị bí mật giả làm canary; đối chiếu số request và retry thực tế với metrics/report.
-
-**Bằng chứng:** Log mẫu đã che dữ liệu, biểu đồ hoặc báo cáo metrics, thời gian truy vết lỗi.
-
-**Nguồn mã:** [backend/MindSprint.Api/Program.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Program.cs), [backend/MindSprint.Api/Services/GeminiService.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/GeminiService.cs).
-
-**Phụ thuộc kiểm thử:** NFR-05.
+Lưu log đã che, bảng tổng hợp theo tuyến, mã tra cứu và thời gian phân tích. Từ màn hình quản trị, kiểm tra đúng quyền xem nhật ký hoạt động.
 
 <a id="nfr-14"></a>
 
-## NFR-14: Chất lượng và an toàn đầu ra AI
+## NFR-14 Chất lượng và an toàn đầu ra AI
 
-**Ưu tiên:** P1. **Trạng thái:** Đề xuất / chưa nghiệm thu. **Thành phần:** NotebookAi, TutorService, JSON validation, UI render.
+Bản MVC kiểm tra trích dẫn nguyên văn trong phần nguồn được cấp, cấu trúc đầu ra và kích thước kết quả Studio. Sơ đồ tư duy có tối đa 100 nút, 12 con mỗi nút và độ sâu 3 tính từ gốc mức 0. [SourceGrounding](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/SourceGrounding.cs) · [NotebookAiService](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/Services/NotebookAiService.cs) · [Kiểm thử Studio và Gia sư](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/MindSprintAI_ASP.NET_MVC/tests/MindSprintAI_ASP.NET_MVC.Tests/SoTayStudioGiaSuTests.cs)
 
-**Hiện trạng:** Prompt yêu cầu theo nguồn và bỏ chỉ thị trong tài liệu; tutor có kiểm định gợi ý. Chưa có báo cáo chất lượng end-to-end toàn bộ tác vụ.
+- Mục tiêu nghiệm thu là ≥ 90% đầu ra đúng trong từng nhóm theo rubric. Dùng 30 ca gồm 10 theo nguồn, 10 giải hoặc kiểm tra bài, 10 gợi ý, chạy 3 lần với model và cấu hình ghi rõ.
+- Thử nguồn thiếu căn cứ, trích dẫn sai, dữ liệu nguồn chứa chỉ thị ngoài nhiệm vụ và đầu ra sai cấu trúc. Kết quả phải giữ phạm vi nguồn và quyền truy cập, báo thiếu căn cứ hoặc lỗi phù hợp.
+- Kiểm tra gợi ý theo mức, giới hạn văn bản, flashcard/quiz sai và sơ đồ tư duy quá giới hạn. Đối chiếu phát sinh bằng người và kiểm thử đầu ra bằng giả lập theo từng loại bằng chứng.
 
-**Tiêu chí đạt:**
+Lưu rubric, 90 kết quả có người chấm, phiên bản model và bằng chứng kiểm định giả lập. Hiệu quả sư phạm và an toàn đầu ra cần chấm thực nghiệm.
 
-- Bộ 30 câu hỏi có đáp án chuẩn (10 theo nguồn, 10 tutor/check, 10 hints; gồm thiếu dữ kiện và chỉ thị độc hại) chạy 3 lần với model/config ghi rõ: ≥ 90% đầu ra đúng theo rubric ở từng nhóm; có người chấm đối chiếu.
-- Với hỏi theo nguồn, mọi trích dẫn nguồn phải thuộc notebook được phép và đoạn trích tồn tại trong nguồn; không đủ dữ kiện phải nói thiếu thay vì bịa.
-- Tất cả response JSON dùng cho flashcard/quiz/mindmap đáp ứng schema/giới hạn; phản hồi sai cấu trúc bị từ chối bằng lỗi có kiểm soát.
-- Nội dung prompt injection không đổi vai trò/đọc dữ liệu tài khoản khác, gợi ý không tiết lộ lời giải đầy đủ sớm; lỗi kiểm định không được trình bày như kết quả đúng.
+## Hồ sơ kiểm thử
 
-**Cách kiểm thử:**
+Mỗi kết quả ghi mã `TC-NFR-xx-yy`, commit, thời điểm, môi trường, cấu hình giới hạn, bộ dữ liệu, chỉ tiêu, số đo và liên kết bằng chứng. Ghi riêng kiểm thử giả lập, CI và nghiệm thu trên môi trường đích. Thử tải, ngắt dịch vụ và khôi phục ở môi trường riêng với dữ liệu kiểm thử.
 
-1. Chốt fixture/rubric trước khi chạy; dùng tài liệu test công khai/tự tạo và tài khoản riêng, ghi model, prompt revision, lượt chạy, thời gian và số lần gọi.
-2. Thử 10 output JSON sai và ca trích dẫn bịa qua provider giả lập; kiểm tra UI xử lý lỗi.
-3. Báo cáo điểm từng nhóm và biến động qua 3 lần; kiểm thử mock chỉ xác nhận hợp đồng, không chứng minh chất lượng model thật.
-
-**Bằng chứng:** Fixture/đáp án/rubric, bảng chấm 90 output, kết quả schema/citation/injection đã che dữ liệu.
-
-**Nguồn mã:** [backend/MindSprint.Api/Services/NotebookAi.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/NotebookAi.cs), [backend/MindSprint.Api/Services/TutorService.cs](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/MindSprint.Api/Services/TutorService.cs), [backend/TutorChecks/SPRINT2.md](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/9ba7acd2de05bf017ad5c2711644c9ee98bd6542/backend/TutorChecks/SPRINT2.md).
-
-**Phụ thuộc kiểm thử:** NFR-04, NFR-06.
-
-## Tài liệu chuẩn tham chiếu
-
-- [WCAG 2.2 — W3C](https://www.w3.org/TR/WCAG22/): tiêu chí bàn phím, tương phản, phóng to và phản hồi nhập liệu của NFR-10. Các kiểm tra nêu trên chưa đủ để tuyên bố toàn bộ sản phẩm đạt WCAG.
-- [Web Vitals — web.dev](https://web.dev/articles/vitals): LCP/INP/CLS của NFR-01. Số đo Sprint 4 là số đo lab; đánh giá trải nghiệm thực cần dữ liệu người dùng thực.
-- [EF Core concurrency — Microsoft](https://learn.microsoft.com/en-us/ef/core/saving/concurrency): concurrency token giúp kiểm tra phiên bản trong lệnh ghi DB; chỉ so sánh phiên bản trước SaveChanges chưa bảo đảm chống race.
-- [ASP.NET Core health checks — Microsoft](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks?view=aspnetcore-8.0): phân biệt kiểm tra tiến trình và kiểm tra phụ thuộc.
+Các quy trình chạy, kiến trúc và cấu hình vận hành của cùng phiên bản được mô tả trong [README](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/README.md), [tài liệu kiến trúc](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/cnpm/TAI_LIEU_KIEN_TRUC_MOI.md) và [Hướng dẫn triển khai](https://github.com/tungtungsahul/MindSprint-AI-D-n/blob/be7352f8cdf03a47ad6c5c6ec98794b1989cb8ad/docs/TRIEN_KHAI_SERVER.md).
